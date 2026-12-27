@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p build
+clang -mmacosx-version-min=14.0 -fobjc-arc -fblocks -ISources -framework Cocoa \
+    -framework QuartzCore -framework CoreAudio -framework ScreenCaptureKit -lsqlite3 \
+    Sources/Shared.m Sources/AI/*.m Sources/Music/*.m Tests/StateTests.m -o build/StateTests
+build/StateTests
+for lang in en zh-Hans; do
+    plutil -lint "Resources/$lang.lproj/Localizable.strings"
+done

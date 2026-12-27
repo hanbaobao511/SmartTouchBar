@@ -1,1 +1,47 @@
-# smarttouchbar
+# SmartTouchBar
+
+[简体中文](README.zh-CN.md) · [Download](https://github.com/hanbaobao511/smarttouchbar/releases/latest) · [Build](#build-from-source) · [Privacy](PRIVACY.md) · [Contribute](CONTRIBUTING.md)
+
+A menu bar app for MacBook Pro with Touch Bar. Keep a clock on the left, follow QQ Music lyrics in the middle, and see AI task alerts on the right.
+
+![Illustration of English and Chinese Touch Bar layouts](Docs/preview.svg)
+
+> **v0.01 is an experimental release.** The app uses private macOS Touch Bar APIs. A macOS or third-party app update can break an integration. The illustration above uses sample text.
+
+## Get started
+
+1. Use a MacBook Pro with a physical Touch Bar. The download targets **Apple silicon**, macOS 14 or later. Development hardware was an M1 MacBook Pro running macOS 26.6.2. Older macOS versions have not been tested.
+2. Download the ZIP from [Releases](https://github.com/hanbaobao511/smarttouchbar/releases), extract it and move SmartTouchBar to Applications. The ZIP is ad hoc signed and **not notarized**. If macOS blocks it, review the source and build locally. Keep system security protections enabled.
+3. Quit other global Touch Bar managers before launching. Click the three-panel icon in the menu bar. Only the clock is enabled initially. Use **Restore system Touch Bar** to switch back at any time.
+
+## Choose your modules
+
+| Module | What it does | Setup |
+| --- | --- | --- |
+| Date & Time | Pin a clock to the left. Choose date, weekday, seconds, size and color. | No special permissions. |
+| Music Lyrics | Center and fit each line. Follow karaoke highlighting. When no line is detected for over five seconds, show the track and artist. | Enable lyrics and Screen Recording. Start QQ Music with horizontal desktop lyrics or menu bar lyrics. Accessibility enables automatic desktop lyrics in full screen. |
+| AI Task Monitor | Amber means approval may be needed. Green indicates completion. Tap an alert to switch to the app. | Enable monitoring and select Codex, WorkBuddy or Doubao. Accessibility lets the app inspect controls and dialogs. |
+
+Smart sync restores the clock and alerts alone when music stops. Tap a lyric to pause sync. **About SmartTouchBar** links to macOS permission settings. Quit and reopen after granting access if prompted.
+
+Task alerts are experimental. Codex and WorkBuddy use local status records. Doubao relies on accessible UI changes. Alerts can be missed or duplicated, particularly for short tasks, hidden windows, non-Chinese controls and app updates. Always confirm approvals in the original app. SmartTouchBar cannot approve a task.
+
+## Build from source
+
+Install Apple's Command Line Tools and use a recent macOS SDK (14 or later). No package manager is needed.
+
+```sh
+git clone https://github.com/hanbaobao511/smarttouchbar.git
+cd smarttouchbar
+git checkout v0.01
+Scripts/package.sh
+open build/SmartTouchBar.app
+```
+
+The package script tests state transitions, builds and ad hoc signs for the host architecture, then writes a ZIP and SHA-256 manifest under `dist/`. To verify a download, put the ZIP and manifest in the same folder, then run `shasum -a 256 -c SHA256SUMS.txt` there. A rebuild may require fresh permission grants.
+
+## Project
+
+[Architecture and tests](Docs/development.md) · [Release history](CHANGELOG.md) · [Report a bug](https://github.com/hanbaobao511/smarttouchbar/issues/new/choose) · [Security](SECURITY.md)
+
+Created by John. [MIT license](LICENSE). Independent project, unaffiliated with Apple, OpenAI, Tencent or ByteDance.

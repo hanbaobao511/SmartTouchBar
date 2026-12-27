@@ -1,0 +1,10 @@
+name: Feature request / 功能建议
+description: Suggest a change, new integration or compatibility improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Use case and proposal / 使用场景与建议
+    validations:
+      required: true

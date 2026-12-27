@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="242" viewBox="0 0 1060 242">
+<title>SmartTouchBar · sample layouts</title>
+<rect width="1060" height="242" rx="22" fill="#151924"/>
+<g font-family="-apple-system,BlinkMacSystemFont,Arial,sans-serif" font-weight="500">
+<g fill="#98a6bf" font-size="14" letter-spacing="2"><text x="32" y="38">CLOCK</text><text x="478" y="38">LYRICS</text><text x="897" y="38">TASK ALERTS</text></g>
+<g fill="#030409" stroke="#313744"><rect x="22" y="55" width="1016" height="68" rx="13"/><rect x="22" y="145" width="1016" height="68" rx="13"/></g>
+<g font-size="23" fill="#fafafa"><text x="46" y="97">12/27  Sun  10:28</text><text x="46" y="187">12/27  周日  10:28</text></g>
+<path d="M267 74v30m0 60v30M750 74v30m0 60v30" stroke="#444a53"/>
+<g font-size="23" fill="#c6ccd5" text-anchor="middle"><text x="506" y="97"><tspan fill="#55e9bb">Morning light </tspan>on the windowsill</text><text x="506" y="187"><tspan fill="#55e9bb">窗台上</tspan>落下一片晨光</text></g>
+<circle cx="794" cy="89" r="6" fill="#ffbd60"/><circle cx="794" cy="179" r="6" fill="#55e9bb"/>
+<text x="813" y="96" font-size="21" fill="#ffbd60">Codex · Waiting</text><text x="813" y="186" font-size="21" fill="#55e9bb">WorkBuddy · 已完成</text>
+</g></svg>
