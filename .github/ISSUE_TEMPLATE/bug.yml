@@ -1,23 +1,23 @@
-name: Bug report / 问题反馈
-description: Report a reproducible issue without sharing private data.
+name: 问题反馈 / Bug report
+description: 请描述可以复现的问题，避免透露私人数据。Report a reproducible issue without sharing private data.
 labels: [bug]
 body:
   - type: input
     id: environment
     attributes:
-      label: App version, macOS and Mac model / 版本与机型
+      label: 版本与机型 / App version, macOS and Mac model
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Reproduction steps / 复现步骤
-      description: Use synthetic data. Omit conversations, credentials and databases.
+      label: 复现步骤 / Reproduction steps
+      description: 请使用模拟数据，勿上传私人对话、凭据或数据库。Use synthetic data. Omit conversations, credentials and databases.
     validations:
       required: true
   - type: textarea
     id: outcome
     attributes:
-      label: Expected and actual behavior / 预期与实际表现
+      label: 预期与实际表现 / Expected and actual behavior
     validations:
       required: true
