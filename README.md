@@ -1,5 +1,8 @@
 <p align="center"><img src="Docs/images/icon.png" width="96" alt="SmartTouchBar 应用图标"></p>
 <h1 align="center">SmartTouchBar</h1>
+
+![SmartTouchBar 在 MacBook Pro 上的整机效果图，展示时钟、歌词、AI 提醒和系统控制栏](Docs/images/macbook-pro.png)
+
 <p align="center"><strong>左边看时间，中间跟着唱，右边看 AI 任务状态。</strong></p>
 <p align="center">
   <a href="https://github.com/hanbaobao511/smarttouchbar/releases/latest">下载应用</a>　·　
