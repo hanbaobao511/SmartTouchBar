@@ -4,9 +4,9 @@
 
 A menu bar app for MacBook Pro with Touch Bar. Keep a clock on the left, follow QQ Music lyrics, tap headlines to open articles and jump back to AI tasks.
 
-![Native Touch Bar view with sample data](Docs/images/live-news.png)
+![Native Touch Bar view with sample data](Docs/images/v002/view15.png)
 
-[All seven layouts and menu screenshots](README.md#七种显示组合)
+[All 15 layouts](README.md#功能截图) · [Menu screenshots](README.md#菜单与设置)
 
 > **[SmartTouchBar v0.0.2](https://github.com/hanbaobao511/smarttouchbar/releases/tag/v0.0.2)** · Apple silicon · macOS 14+ · MIT. The app uses private macOS Touch Bar APIs. A macOS or third-party app update can break an integration. The screenshot shows the native view with sample data.
 
@@ -14,9 +14,24 @@ A menu bar app for MacBook Pro with Touch Bar. Keep a clock on the left, follow 
 
 The clock, lyrics and news support sizes down to 14 points. Short lyrics stay centered. Long lines scroll left at the selected size while karaoke highlighting continues.
 
+![Clock, lyrics and headlines](Docs/images/v002/view7.png)
+
+With smart sync on, pausing music gives the headline more room.
+
+![Clock and headlines while playback is paused](Docs/images/v002/view5.png)
+
 ### Live News
 
-Choose Live News → Add Source, preview a public HTTPS list such as [Ifeng AI](https://tech.ifeng.com/ai/), then save and enable. One static UTF-8 HTML source is supported. Dynamic pages may fail. The default rotation shows 20 headlines for at least eight seconds each and refreshes every ten minutes. Tap a headline to open it in your browser. Auto width gives news the space left by the clock, lyrics and alerts. Alerts collapse to icons before headlines are hidden. Remove the source to clear cached headlines and read history.
+Choose Live News → Add Source, preview a public HTTPS list such as [Ifeng AI](https://tech.ifeng.com/ai/), then save and enable. One static UTF-8 HTML source is supported. Dynamic pages may fail. The default rotation shows 20 headlines for at least eight seconds each and refreshes every ten minutes. Tap a headline to open it in your browser. Long headlines scroll left before the next item slides up. Open **All Headlines** to revisit a story. Read headlines dim and can be hidden. Auto width gives news the space left by the clock, lyrics and alerts. Alerts collapse to icons before headlines are hidden. Remove the source to clear cached headlines and read history.
+
+| Setting | Default | Choices |
+| --- | --- | --- |
+| Refresh interval | 10 minutes | 5, 10, 15, 30 or 60 minutes |
+| Minimum display time | 8 seconds | 3, 5, 8, 10, 15 or 30 seconds |
+| Headline limit | 20 | 5, 10, 20, 30 or 50 |
+| Width with lyrics | Automatic | Automatic, 25%, 30%, 40% or 50%, subject to available space |
+
+Previewing or refreshing a source contacts the selected site directly. Failed refreshes keep the previous headlines. Automatic requests pause during sleep and while the system Touch Bar is restored.
 
 ## Get started
 
@@ -29,7 +44,7 @@ Choose Live News → Add Source, preview a public HTTPS list such as [Ifeng AI](
 | Module | What it does | Setup |
 | --- | --- | --- |
 | Date & Time | Pin a clock to the left. Choose date, weekday, seconds, size and color. | No special permissions. |
-| Music Lyrics | SmartTouchBar reads karaoke pixels from the QQ Music playback strip or the current line in song details. | Allow Screen Recording. Keep the player window open. Other apps can cover it. Minimized, hidden or off-Space windows may stop updating. No menu or desktop lyrics required. Choose **Match clock size** to align the lyrics with the clock. |
+| Music Lyrics | Choose **Enable lyrics**. SmartTouchBar reads karaoke pixels from the QQ Music playback strip or the current line in song details. | Allow Screen Recording. Keep the player window open. Other apps can cover it. Minimized, hidden or off-Space windows may stop updating. No menu or desktop lyrics required. Choose **Match clock size** to align the lyrics with the clock. |
 | Live News | Headlines rotate upward. Tap to open the current article. | Preview a public HTTPS list and enable it. No screen access needed. |
 | AI Task Monitor | Amber means approval may be needed. Green indicates completion. Tap an alert to switch to the app. | Enable monitoring and select Codex, WorkBuddy or Doubao. Accessibility lets the app inspect controls and dialogs. |
 
