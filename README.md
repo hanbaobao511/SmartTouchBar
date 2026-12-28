@@ -1,7 +1,7 @@
 <p align="center"><img src="Docs/images/icon.png" width="96" alt="SmartTouchBar 应用图标"></p>
 <h1 align="center">SmartTouchBar</h1>
 
-![SmartTouchBar 在 MacBook Pro 上的整机效果图，展示时钟、歌词、AI 提醒和系统控制栏](Docs/images/macbook-pro.png)
+<p align="center"><a href="Docs/images/macbook-pro.webp"><img src="Docs/images/macbook-pro.webp" width="640" alt="SmartTouchBar 效果图，MacBook Pro 触控栏同时展示日期与时间、逐字高亮歌词、实时资讯和 Codex 待确认提醒"></a></p>
 
 <p align="center"><strong>看时间、跟歌词、读资讯，轻点 AI 提醒回到任务。</strong></p>
 <p align="center">
