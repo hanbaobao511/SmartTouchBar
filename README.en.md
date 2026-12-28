@@ -8,7 +8,7 @@ A menu bar app for MacBook Pro with Touch Bar. Keep a clock on the left, follow 
 
 [All seven layouts and menu screenshots](README.md#七种显示组合)
 
-> **v0.01 is an experimental release.** The app uses private macOS Touch Bar APIs. A macOS or third-party app update can break an integration. The screenshot shows the native view with sample data.
+> **v0.0.1 is an experimental release.** The app uses private macOS Touch Bar APIs. A macOS or third-party app update can break an integration. The screenshot shows the native view with sample data.
 
 ## Get started
 
@@ -21,7 +21,7 @@ A menu bar app for MacBook Pro with Touch Bar. Keep a clock on the left, follow 
 | Module | What it does | Setup |
 | --- | --- | --- |
 | Date & Time | Pin a clock to the left. Choose date, weekday, seconds, size and color. | No special permissions. |
-| Music Lyrics | The main branch reads karaoke pixels from the QQ Music playback strip or the current line in song details. | Allow Screen Recording. Keep the player window open. Other apps can cover it. Minimized, hidden or off-Space windows may stop updating. No menu or desktop lyrics required. Choose **Match clock size** to align the lyrics with the clock. |
+| Music Lyrics | SmartTouchBar reads karaoke pixels from the QQ Music playback strip or the current line in song details. | Allow Screen Recording. Keep the player window open. Other apps can cover it. Minimized, hidden or off-Space windows may stop updating. No menu or desktop lyrics required. Choose **Match clock size** to align the lyrics with the clock. |
 | AI Task Monitor | Amber means approval may be needed. Green indicates completion. Tap an alert to switch to the app. | Enable monitoring and select Codex, WorkBuddy or Doubao. Accessibility lets the app inspect controls and dialogs. |
 
 Smart sync restores the clock and alerts alone when music stops. Tap a lyric to pause sync. **About SmartTouchBar** links to macOS permission settings. Quit and reopen after granting access if prompted.
@@ -30,7 +30,7 @@ Task alerts are experimental. Codex and WorkBuddy use local status records. Doub
 
 ## Build from source
 
-The commands below build `main`. Dual-source lyrics and clock size matching are not included in the v0.01 download. To reproduce that release, run `git checkout v0.01` before packaging.
+The commands below build `main`. Version v0.0.1 follows v0.01 and starts three-part versioning. To reproduce v0.0.1, run `git checkout v0.0.1` before packaging.
 
 Install Apple's Command Line Tools and use a recent macOS SDK (14 or later). No package manager is needed.
 
