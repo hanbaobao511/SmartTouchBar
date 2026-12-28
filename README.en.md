@@ -21,7 +21,7 @@ A menu bar app for MacBook Pro with Touch Bar. Keep a clock on the left, follow 
 | Module | What it does | Setup |
 | --- | --- | --- |
 | Date & Time | Pin a clock to the left. Choose date, weekday, seconds, size and color. | No special permissions. |
-| Music Lyrics | Center and fit each line. Follow karaoke highlighting. When no line is detected for over five seconds, show the track and artist. | Enable lyrics and Screen Recording. Start QQ Music with horizontal desktop lyrics or menu bar lyrics. Accessibility enables automatic desktop lyrics in full screen. |
+| Music Lyrics | The main branch reads karaoke pixels from the QQ Music playback strip or the current line in song details. | Allow Screen Recording. Keep the player window open. Other apps can cover it. Minimized, hidden or off-Space windows may stop updating. No menu or desktop lyrics required. Choose **Match clock size** to align the lyrics with the clock. |
 | AI Task Monitor | Amber means approval may be needed. Green indicates completion. Tap an alert to switch to the app. | Enable monitoring and select Codex, WorkBuddy or Doubao. Accessibility lets the app inspect controls and dialogs. |
 
 Smart sync restores the clock and alerts alone when music stops. Tap a lyric to pause sync. **About SmartTouchBar** links to macOS permission settings. Quit and reopen after granting access if prompted.
@@ -30,12 +30,13 @@ Task alerts are experimental. Codex and WorkBuddy use local status records. Doub
 
 ## Build from source
 
+The commands below build `main`. Dual-source lyrics and clock size matching are not included in the v0.01 download. To reproduce that release, run `git checkout v0.01` before packaging.
+
 Install Apple's Command Line Tools and use a recent macOS SDK (14 or later). No package manager is needed.
 
 ```sh
 git clone https://github.com/hanbaobao511/smarttouchbar.git
 cd smarttouchbar
-git checkout v0.01
 Scripts/package.sh
 open build/SmartTouchBar.app
 ```

@@ -13,8 +13,6 @@
 "任务完成提醒" = "Completion alerts";
 "作者：John\n\n日期与时间 · 音乐歌词同步 · AI任务状态监控\n\n屏幕录制　%@\n辅助功能　%@\n\nAI 提醒依赖应用提供的任务状态与可访问的界面控件。" = "Author: John\n\nClock · Lyrics · AI task alerts\n\nScreen Recording  %@\nAccessibility  %@\n\nAI alerts depend on task metadata and accessible controls.";
 "关于 SmartTouchBar" = "About SmartTouchBar";
-"关闭桌面歌词" = "Hide desktop lyrics";
-"切换未确认，请检查 QQ 音乐" = "Check the lyrics switch in QQ Music";
 "启用AI任务状态监控" = "Enable AI monitoring";
 "启用日期与时间" = "Enable clock";
 "图标 + 名称 + 状态" = "Icon + name + status";
@@ -29,9 +27,6 @@
 "恢复 SmartTouchBar" = "Restore SmartTouchBar";
 "恢复歌词同步" = "Enable lyrics";
 "恢复系统触控栏" = "Restore system Touch Bar";
-"打开 QQ 音乐以控制桌面歌词" = "Open QQ Music";
-"打开桌面歌词" = "Show desktop lyrics";
-"授权辅助功能以控制桌面歌词…" = "Allow Accessibility for desktop lyrics…";
 "提醒声音" = "Play alert sound";
 "无歌词时显示歌曲信息" = "Show track after 5 seconds without lyrics";
 "无法读取窗口，请检查录屏权限" = "Check Screen Recording permission";
@@ -66,3 +61,7 @@
 "已完成" = "Done";
 " 待确认" = " waiting";
 " 已完成" = " done";
+"○ 暂无歌词 · 显示歌曲信息" = "○ No lyrics · Track info";
+"● 歌词同步中 · 播放详情页" = "● Synced · Song details";
+"● 歌词同步中 · 播放栏" = "● Synced · Playback bar";
+"跟随时钟字号" = "Match clock size";

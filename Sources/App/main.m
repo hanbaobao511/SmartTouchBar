@@ -1,7 +1,7 @@
 #import "TouchBar/Board.h"
 #import "Music/QQMusic.h"
 #import "AI/TaskMonitor.h"
-@interface Strip : NSObject <NSApplicationDelegate, NSMenuDelegate> {
+@interface Strip : NSObject <NSApplicationDelegate> {
     NSMenuItem *song, *login, *restore;
     NSMenu *music;
     NSMutableArray *checks;
@@ -19,97 +19,21 @@
     CFTimeInterval missingSince;
     NSString *track;
     NSStatusItem *status;
-    NSMenuItem *state, *toggle, *floatingItem;
-    BOOL manualOff;
+    NSMenuItem *state, *toggle;
     NSTouchBar *bar;
     NSButton *line;
-    BOOL opened, desktop;
-    BOOL busy, shown, paused;
+    BOOL busy, shown, paused, detailPage;
     SCWindow *source;
-    int tick;
+    LyricFrame *lastSample;
+    double started, retryAt, scanAt, lastMotion;
     NSUInteger epoch;
 }
 @end
+static NSInteger lyricPoints(void) {
+    NSInteger size = NUM(@"LyricHeight") ?: NUM(@"ClockSize");
+    return size >= 16 && size <= 28 ? size : 18;
+}
 @implementation Strip
-// Returns the current QQ Music command, never a cached guess.
-- (id)lyricCommand {
-    if (!AXIsProcessTrusted())
-        return nil;
-    NSRunningApplication *qq =
-        [NSRunningApplication runningApplicationsWithBundleIdentifier:@"com.tencent.QQMusicMac"]
-            .firstObject;
-    if (!qq)
-        return nil;
-    AXUIElementRef app = AXUIElementCreateApplication(qq.processIdentifier);
-    AXUIElementSetMessagingTimeout(app, 0.25);
-    id root = readAX(app, @"AXMenuBar");
-    id cmd = root ? findLyricItem((__bridge AXUIElementRef)root, 0) : nil;
-    CFRelease(app);
-    return cmd;
-}
-- (void)menuNeedsUpdate:(NSMenu *)menu {
-    if (menu != music)
-        return;
-    if (!paused && !CGPreflightScreenCaptureAccess()) {
-        state.title = L(@"○ 需要录屏权限 · 见关于 SmartTouchBar");
-    }
-    if (!AXIsProcessTrusted()) {
-        floatingItem.title = L(@"授权辅助功能以控制桌面歌词…");
-        return;
-    }
-    id cmd = [self lyricCommand];
-    floatingItem.title = cmd ? L(readAX((__bridge AXUIElementRef)cmd, @"AXTitle"))
-                             : L(@"打开 QQ 音乐以控制桌面歌词");
-}
-- (BOOL)pressCommand:(id)cmd {
-    return cmd && AXUIElementPerformAction((__bridge AXUIElementRef)cmd, kAXPressAction) ==
-                      kAXErrorSuccess;
-}
-- (void)floating:(BOOL)needed {
-    if (needed == opened || (needed && manualOff))
-        return;
-    id cmd = [self lyricCommand];
-    if (!cmd)
-        return;
-    NSString *name = readAX((__bridge AXUIElementRef)cmd, @"AXTitle");
-    if ([name isEqual:(needed ? @"打开桌面歌词" : @"关闭桌面歌词")] && [self pressCommand:cmd])
-        opened = needed;
-}
-- (void)assist:(id)sender {
-    if (!AXIsProcessTrusted()) {
-        AXIsProcessTrustedWithOptions(
-            (__bridge CFDictionaryRef) @{(__bridge NSString *)kAXTrustedCheckOptionPrompt : @YES});
-        [[NSWorkspace sharedWorkspace]
-            openURL:[NSURL URLWithString:@"x-apple.systempreferences:com.apple.preference.security?"
-                                         @"Privacy_Accessibility"]];
-        return;
-    }
-    id cmd = [self lyricCommand];
-    if (!cmd) {
-        NSURL *url = [NSWorkspace.sharedWorkspace
-            URLForApplicationWithBundleIdentifier:@"com.tencent.QQMusicMac"];
-        if (url)
-            [NSWorkspace.sharedWorkspace openURL:url];
-        return;
-    }
-    BOOL turningOn = [readAX((__bridge AXUIElementRef)cmd, @"AXTitle") isEqual:@"打开桌面歌词"];
-    if (![self pressCommand:cmd]) {
-        NSBeep();
-        return;
-    }
-    opened = NO;
-    manualOff = !turningOn;
-    [self reset];
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 450 * NSEC_PER_MSEC), dispatch_get_main_queue(),
-                   ^{
-                       [self menuNeedsUpdate:self->music];
-                       if (![self->floatingItem.title
-                               isEqual:(turningOn ? L(@"关闭桌面歌词") : L(@"打开桌面歌词"))]) {
-                           self->state.title = L(@"切换未确认，请检查 QQ 音乐");
-                           NSBeep();
-                       }
-                   });
-}
 - (void)hide {
     shown = NO;
     line.image = nil;
@@ -122,7 +46,9 @@
 - (void)reset {
     epoch++;
     source = nil;
-    tick = 0;
+    busy = NO;
+    scanAt = retryAt = lastMotion = 0;
+    lastSample = nil;
     missingSince = 0;
     previousShape = nil;
     [self hide];
@@ -136,8 +62,6 @@
             active = NO;
             [self reset];
         }
-        if (opened)
-            [self floating:NO];
         track = nil;
         song.title = L(@"等待歌曲信息");
         state.title = L(@"○ 歌词同步已暂停");
@@ -158,8 +82,6 @@
     }
     if (!qq) {
         track = nil;
-        opened = NO;
-        manualOff = NO;
     } else if (!title.length && (!track.length || polls % 3 == 0))
         title = recentTrack();
     if (title.length && ![track isEqual:title]) {
@@ -175,8 +97,6 @@
         [self reset];
     }
     if (!run) {
-        if (opened)
-            [self floating:NO];
         state.title =
             paused ? L(@"○ 歌词同步已暂停") : (!qq ? L(@"○ 等待 QQ 音乐") : L(@"○ 等待播放"));
     } else if (!shown && !missingSince)
@@ -283,12 +203,9 @@
     if ([key isEqual:@"AI"] && ON(@"AI") && !AXIsProcessTrusted())
         AXIsProcessTrustedWithOptions(
             (__bridge CFDictionaryRef) @{(__bridge NSString *)kAXTrustedCheckOptionPrompt : @YES});
-    if ([key isEqual:@"Smart"]) {
+    if ([key isEqual:@"Smart"])
         smart = ON(@"Smart");
-        if (!smart)
-            [self floating:NO];
-    }
-    if ([key isEqual:@"LyricHeight"])
+    if ([key isEqual:@"LyricHeight"] || ([key isEqual:@"ClockSize"] && !NUM(@"LyricHeight")))
         signature = 0;
     if ([key isEqual:@"Info"] && !ON(@"Info") && signature == 1)
         [self hide];
@@ -370,17 +287,17 @@
            labels:@[ L(@"白色"), L(@"浅灰"), L(@"天蓝"), L(@"薄荷绿"), L(@"暖黄") ]
            values:nil];
     music = [self section:m title:L(@"音乐歌词同步") key:@"Music"];
-    music.delegate = self;
     state = [self add:music title:L(@"○ 等待播放") action:NULL];
     song = [self add:music title:L(@"等待歌曲信息") action:NULL];
     [music addItem:NSMenuItem.separatorItem];
     toggle = [self add:music
                  title:paused ? L(@"恢复歌词同步") : L(@"暂停歌词同步")
                 action:@selector(pause:)];
-    floatingItem = [self add:music title:L(@"打开桌面歌词") action:@selector(assist:)];
     [music addItem:NSMenuItem.separatorItem];
     points = @[ @18, @20, @22, @24, @26, @28 ];
-    [self choices:music title:L(@"歌词大小") key:@"LyricHeight" labels:points values:points];
+    [self choices:music title:L(@"歌词大小") key:@"LyricHeight"
+           labels:[@[L(@"跟随时钟字号")] arrayByAddingObjectsFromArray:points]
+           values:[@[@0] arrayByAddingObjectsFromArray:points]];
     [self choices:music
             title:L(@"歌词颜色")
               key:@"Tint"
@@ -516,7 +433,8 @@
     signature = key;
     line.image = pic;
     [self show];
-    state.title = L(@"● 歌词同步中");
+    state.title = key == 1 ? L(@"○ 暂无歌词 · 显示歌曲信息")
+                         : (detailPage ? L(@"● 歌词同步中 · 播放详情页") : L(@"● 歌词同步中 · 播放栏"));
 }
 - (void)missingAt:(CFTimeInterval)now {
     if (!active || sleeping)
@@ -535,9 +453,10 @@
     }
     if (shown && signature == 1)
         return;
-    CGFloat h = [PREF integerForKey:@"LyricHeight"];
+    CGFloat fontSize = lyricPoints();
+    CGFloat h = MIN(30, ceil(fontSize * 1.3));
     NSDictionary *attrs = @{
-        NSFontAttributeName : [NSFont systemFontOfSize:h * 0.72 weight:NSFontWeightMedium],
+        NSFontAttributeName : [NSFont systemFontOfSize:MIN(fontSize,24) weight:NSFontWeightMedium],
         NSForegroundColorAttributeName : NSColor.whiteColor
     };
     NSAttributedString *s = [[NSAttributedString alloc] initWithString:track attributes:attrs];
@@ -551,7 +470,6 @@
 }
 - (void)applicationWillTerminate:(NSNotification *)n {
     exiting = YES;
-    [self floating:NO];
     [self hide];
 }
 - (void)applicationDidFinishLaunching:(NSNotification *)n {
@@ -633,165 +551,186 @@
                                     repeats:YES];
 }
 - (void)update:(id)sender {
-    if (!active || busy || sleeping || systemMode)
+    if (!active || sleeping || systemMode)
         return;
-    NSUInteger e = epoch;
-    if (tick++ % 11 == 0) {
+    double now = CACurrentMediaTime();
+    if (busy) {
+        if (now-started < 1.25)
+            return;
+        ++epoch;
+        busy = NO;
+        source = nil;
+        [self missingAt:now];
+    }
+    if (now < retryAt)
+        return;
+    NSUInteger request = ++epoch;
+    started = now;
+    if (now >= scanAt) {
+        scanAt = now + 1;
         if (!CGPreflightScreenCaptureAccess()) {
-            missingSince = 0;
             [self hide];
             source = nil;
             state.title = L(@"○ 需要录屏权限 · 见关于 SmartTouchBar");
             return;
         }
+        NSRunningApplication *qq = [NSRunningApplication runningApplicationsWithBundleIdentifier:QQ].firstObject;
+        if (playerUnavailable(qq)) {
+            source = nil;
+            [self missingAt:now];
+            return;
+        }
         busy = YES;
-        [SCShareableContent
-            getShareableContentExcludingDesktopWindows:YES
-                                   onScreenWindowsOnly:NO
-                                     completionHandler:^(SCShareableContent *content,
-                                                         NSError *error) {
-                                         SCWindow *candidate = nil;
-                                         __block SCWindow *backup = nil;
-                                         for (SCWindow *win in content.windows) {
-                                             if ([win.owningApplication.bundleIdentifier
-                                                     isEqual:@"com.tencent.QQMusicMac"] &&
-                                                 [win.title isEqual:@"RoundCornerWindow"] &&
-                                                 win.windowLayer == 25 &&
-                                                 win.frame.size.width > 2 * win.frame.size.height &&
-                                                 win.frame.size.height >= 75)
-                                                 backup = win;
-                                             // The system hosts QQ Music's menu extra in Control
-                                             // Center.
-                                             if (![win.owningApplication.bundleIdentifier
-                                                     isEqual:@"com.apple.controlcenter"] ||
-                                                 ![win.title isEqual:@"com.tencent.QQMusicMac"])
-                                                 continue;
-                                             CGSize s = win.frame.size;
-                                             if (s.width >= 90 && s.height >= 18 &&
-                                                 s.height <= 48 && win.windowLayer == 25 &&
-                                                 (!candidate || win.isOnScreen))
-                                                 candidate = win;
-                                         }
-                                         dispatch_async(dispatch_get_main_queue(), ^{
-                                             self->busy = NO;
-                                             if (e != self->epoch)
-                                                 return;
-                                             BOOL hidden =
-                                                 !candidate || candidate.frame.origin.y < 0;
-                                             if (!hidden && self->manualOff)
-                                                 self->manualOff = NO;
-                                             if (!error && self->smart)
-                                                 [self floating:hidden];
-                                             if (backup && AXIsProcessTrusted()) {
-                                                 id cmd = [self lyricCommand];
-                                                 if (cmd &&
-                                                     [readAX((__bridge AXUIElementRef)cmd,
-                                                             @"AXTitle") isEqual:@"打开桌面歌词"])
-                                                     backup = nil;
-                                             }
-                                             self->desktop = backup != nil;
-                                             self->source = backup ?: candidate;
-                                             if (error) {
-                                                 self->missingSince = 0;
-                                                 [self hide];
-                                                 self->state.title =
-                                                     L(@"无法读取窗口，请检查录屏权限");
-                                                 return;
-                                             }
-                                             if (hidden && !backup) {
-                                                 self->source = nil;
-                                                 [self missingAt:CACurrentMediaTime()];
-                                                 return;
-                                             }
-                                         });
-                                     }];
+        [SCShareableContent getShareableContentExcludingDesktopWindows:NO onScreenWindowsOnly:NO
+            completionHandler:^(SCShareableContent *content, NSError *error) {
+                SCWindow *primary = nil;
+                for (SCWindow *w in content.windows) {
+                    if (w.owningApplication.processID != qq.processIdentifier ||
+                        w.windowLayer != 0 || CGRectIsEmpty(lyricRegion(w.frame.size, NO)))
+                        continue;
+                    if (!primary || w.frame.size.width*w.frame.size.height >
+                            primary.frame.size.width*primary.frame.size.height)
+                        primary = w;
+                }
+                // QQ Music's detail view has a second co-located player window.
+                BOOL detail = NO;
+                for (SCWindow *w in content.windows) {
+                    if (primary && w.windowID != primary.windowID && w.windowLayer == 0 &&
+                        w.owningApplication.processID == qq.processIdentifier &&
+                        CGRectEqualToRect(w.frame, primary.frame)) {
+                        detail = YES;
+                        break;
+                    }
+                }
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    if (request != self->epoch)
+                        return;
+                    self->busy = NO;
+                    if (self->source.windowID != primary.windowID || detail != self->detailPage ||
+                        !CGSizeEqualToSize(self->source.frame.size, primary.frame.size)) {
+                        self->previousShape = nil;
+                        self->lastSample = nil;
+                        self->lastMotion = 0;
+                    }
+                    self->source = primary;
+                    self->detailPage = detail;
+                    if (!primary)
+                        [self missingAt:CACurrentMediaTime()];
+                });
+            }];
         return;
     }
     if (!source) {
         if (missingSince)
-            [self missingAt:CACurrentMediaTime()];
+            [self missingAt:now];
         return;
     }
     busy = YES;
-    BOOL fallback = desktop;
+    BOOL detail = detailPage;
+    CGSize size = source.frame.size;
+    CGRect region = lyricRegion(size, detail);
     SCContentFilter *filter = [[SCContentFilter alloc] initWithDesktopIndependentWindow:source];
     SCStreamConfiguration *cfg = [SCStreamConfiguration new];
     cfg.showsCursor = NO;
     cfg.ignoreShadowsSingleWindow = YES;
-    cfg.backgroundColor = NSColor.clearColor.CGColor;
-    cfg.width = round(2 * source.frame.size.width);
-    cfg.height = round(2 * source.frame.size.height);
-    [SCScreenshotManager
-        captureImageWithFilter:filter
-                 configuration:cfg
-             completionHandler:^(CGImageRef image, NSError *error) {
-                 // Exclude the QQ Music icon and normalize dark/light menu text on OLED.
-                 NSImage *pic = nil;
-                 NSData *mask = nil;
-                 CGRect bounds = CGRectZero;
-                 if (image && CGImageGetWidth(image) > 80) {
-                     size_t w = CGImageGetWidth(image), h = CGImageGetHeight(image);
-                     // QQ Music's floating window reserves the upper 36 points for controls.
-                     CGRect rect =
-                         fallback ? CGRectMake(2, 76, w - 4, h - 84) : CGRectMake(0, 0, w - 76, h);
-                     CGImageRef lyrics = CGImageCreateWithImageInRect(image, rect);
-                     pic = trim(lyrics, fallback, &mask, &bounds);
-                     CGImageRelease(lyrics);
-                 }
-                 dispatch_async(dispatch_get_main_queue(), ^{
-                     self->busy = NO;
-                     if (e != self->epoch)
-                         return;
-                     // A still line or a long held note is still a lyric.
-                     if (!pic) {
-                         [self missingAt:CACurrentMediaTime()];
-                         return;
-                     }
-                     BOOL different = self->previousShape.length != mask.length;
-                     if (!different) {
-                         const unsigned char *a = self->previousShape.bytes, *b = mask.bytes;
-                         NSUInteger diff = 0, total = 0;
-                         for (NSUInteger i = 0; i < mask.length; i++) {
-                             diff += abs(a[i] - b[i]);
-                             total += a[i] + b[i];
-                         }
-                         different = diff > total * 0.19;
-                     }
-                     self->previousShape = mask;
-                     NSUInteger key = self->signature;
-                     if (key <= 1)
-                         key = 2;
-                     else if (different)
-                         key++;
-                     // Hold the same source rectangle for all karaoke frames of a sentence.
-                     NSUInteger height = [PREF integerForKey:@"LyricHeight"];
-                     if (height < 18 || height > 30)
-                         height = 25;
-                     if (different || self->signature <= 1 || height != self->stableHeight) {
-                         CGFloat band = fallback ? 62 : 36;
-                         if (bounds.size.height > band - 2)
-                             band = ceil(bounds.size.height + 6);
-                         CGFloat width = MIN(pic.size.width, ceil(bounds.size.width + 24));
-                         self->stableCrop =
-                             CGRectMake(MAX(0, MIN(pic.size.width - width,
-                                                   round(CGRectGetMidX(bounds) - width / 2))),
-                                        MAX(0, MIN(pic.size.height - band,
-                                                   round(CGRectGetMidY(bounds) - band / 2))),
-                                        width, MIN(band, pic.size.height));
-                         self->stableHeight = height;
-                     }
-                     CGRect r = self->stableCrop;
-                     CGImageRef frame = CGImageCreateWithImageInRect(
-                         [pic CGImageForProposedRect:NULL context:nil hints:nil], r);
-                     if (!frame)
-                         return;
-                     NSImage *stable = [[NSImage alloc]
-                         initWithCGImage:frame
-                                    size:NSMakeSize(height * r.size.width / r.size.height, height)];
-                     CGImageRelease(frame);
-                     [self drawImage:stable key:key];
-                 });
-             }];
+    // The detail window's sourceRect is displaced on some displays. Crop its
+    // native frame in memory; only retain the active lyric strip.
+    if (!detail)
+        cfg.sourceRect = region;
+    cfg.width = 2*(detail ? size.width : region.size.width);
+    cfg.height = 2*(detail ? size.height : region.size.height);
+    [SCScreenshotManager captureImageWithFilter:filter configuration:cfg
+        completionHandler:^(CGImageRef image, NSError *error) {
+            LyricFrame *frame = nil;
+            if (image && !error) {
+                if (detail) {
+                    CGRect crop = CGRectApplyAffineTransform(region,CGAffineTransformMakeScale(2,2));
+                    CGImageRef row = CGImageCreateWithImageInRect(image,crop);
+                    if (row) {
+                        frame = extractLine(row, YES);
+                        CGImageRelease(row);
+                    }
+                } else {
+                    frame = extractLine(image, NO);
+                }
+            }
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (request != self->epoch)
+                    return;
+                self->busy = NO;
+                double t = CACurrentMediaTime();
+                if (error)
+                    self->retryAt = t + 0.65;
+                [self consume:frame at:t];
+            });
+        }];
+}
+
+- (void)consume:(LyricFrame *)frame at:(double)now {
+    if (!frame) {
+        [self missingAt:now];
+        return;
+    }
+    // A static track label, blank interval or cached off-Space frame should
+    // not masquerade as live lyrics. Require actual karaoke movement.
+    if (advancingLine(lastSample, frame))
+        lastMotion = now;
+    lastSample = frame;
+    if (!lastMotion || showTrackAfterGap(lastMotion, now)) {
+        if (lastMotion && !missingSince)
+            missingSince = lastMotion;
+        [self missingAt:now];
+        return;
+    }
+    [self render:frame];
+}
+
+- (void)render:(LyricFrame *)f {
+    NSImage *pic = f.picture;
+    NSData *mask = f.outline;
+    CGRect bounds = f.bounds;
+
+    BOOL different = self->previousShape.length != mask.length;
+    if (!different) {
+        const unsigned char *a = self->previousShape.bytes, *b = mask.bytes;
+        NSUInteger diff = 0, total = 0;
+        for (NSUInteger i = 0; i < mask.length; i++) {
+            diff += abs(a[i] - b[i]);
+            total += a[i] + b[i];
+        }
+        different = diff > total * 0.19;
+    }
+    self->previousShape = mask;
+    NSUInteger key = self->signature;
+    if (key <= 1)
+        key = 2;
+    else if (different)
+        key++;
+    // Hold the same source rectangle for all karaoke frames of a sentence.
+    NSUInteger height = lyricPoints();
+    if (different || self->signature <= 1 || height != self->stableHeight) {
+        // Scale the glyphs, not the blank margins of the two source windows.
+        CGFloat band = ceil(MAX(bounds.size.height + 4, bounds.size.height * 1.22));
+        CGFloat width = MIN(pic.size.width, ceil(bounds.size.width + 24));
+        self->stableCrop =
+            CGRectMake(MAX(0, MIN(pic.size.width - width,
+                                  round(CGRectGetMidX(bounds) - width / 2))),
+                       MAX(0, MIN(pic.size.height - band,
+                                  round(CGRectGetMidY(bounds) - band / 2))),
+                       width, MIN(band, pic.size.height));
+        self->stableHeight = height;
+    }
+    CGRect r = self->stableCrop;
+    CGImageRef frame = CGImageCreateWithImageInRect(
+        [pic CGImageForProposedRect:NULL context:nil hints:nil], r);
+    if (!frame)
+        return;
+    CGFloat displayHeight = MIN(29, round(height * 1.18));
+    NSImage *stable = [[NSImage alloc]
+        initWithCGImage:frame
+                   size:NSMakeSize(displayHeight * r.size.width / r.size.height, displayHeight)];
+    CGImageRelease(frame);
+    [self drawImage:stable key:key];
 }
 @end
 int main() {

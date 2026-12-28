@@ -1,5 +1,13 @@
 # 更新日志 / Changelog
 
+## 未发布 / Unreleased
+
+- 自动选择 QQ 音乐播放栏或详情页的当前歌词，保留原生逐字高亮。取消菜单栏歌词采集和桌面歌词控制。
+- 新增「跟随时钟字号」。画面冻结或无有效高亮超过 5 秒时，可回退到歌曲信息。
+- 隐藏、最小化或切换空间可能导致歌词停止更新，详情页在全屏场景下尤其容易受影响。
+
+The player strip and song details now supply karaoke lyrics. Lyrics can match the clock size. Stale frames can fall back to track metadata after five seconds.
+
 ## v0.01
 
 首个公开版本。集成可自定义时钟、QQ 音乐歌词同步和实验性 AI 任务提醒。首启仅显示时钟。公开版使用独立应用标识，测试版设置不会自动导入。
