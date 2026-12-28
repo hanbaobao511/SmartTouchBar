@@ -1,6 +1,6 @@
 # SmartTouchBar
 
-[简体中文](README.md) · [Download](https://github.com/hanbaobao511/smarttouchbar/releases/latest) · [Build](#build-from-source) · [Privacy](PRIVACY.md) · [Contribute](CONTRIBUTING.md)
+[简体中文](README.md) · [Download](https://github.com/hanbaobao511/SmartTouchBar/releases/latest) · [Build](#build-from-source) · [Privacy](PRIVACY.md) · [Contribute](CONTRIBUTING.md)
 
 A menu bar app for MacBook Pro with Touch Bar. Keep a clock on the left, follow QQ Music lyrics, tap headlines to open articles and jump back to AI tasks.
 
@@ -8,7 +8,7 @@ A menu bar app for MacBook Pro with Touch Bar. Keep a clock on the left, follow 
 
 [All 15 layouts](README.md#功能截图) · [Menu screenshots](README.md#菜单与设置)
 
-> **[SmartTouchBar v0.0.2](https://github.com/hanbaobao511/smarttouchbar/releases/tag/v0.0.2)** · Apple silicon · macOS 14+ · MIT. The app uses private macOS Touch Bar APIs. A macOS or third-party app update can break an integration. The screenshot shows the native view with sample data.
+> **[SmartTouchBar v0.0.2](https://github.com/hanbaobao511/SmartTouchBar/releases/tag/v0.0.2)** · Apple silicon · macOS 14+ · MIT. The app uses private macOS Touch Bar APIs. A macOS or third-party app update can break an integration. The screenshot shows the native view with sample data.
 
 ## New in v0.0.2
 
@@ -36,7 +36,7 @@ Previewing or refreshing a source contacts the selected site directly. Failed re
 ## Get started
 
 1. Use a MacBook Pro with a physical Touch Bar. The download targets **Apple silicon**, macOS 14 or later. Development hardware was an M1 MacBook Pro running macOS 26.6.2. Older macOS versions have not been tested.
-2. Download the ZIP from [Releases](https://github.com/hanbaobao511/smarttouchbar/releases), extract it and move SmartTouchBar to Applications. The ZIP is ad hoc signed and **not notarized**. If macOS blocks it, review the source and build locally. Keep system security protections enabled.
+2. Download the ZIP from [Releases](https://github.com/hanbaobao511/SmartTouchBar/releases), extract it and move SmartTouchBar to Applications. The ZIP is ad hoc signed and **not notarized**. If macOS blocks it, review the source and build locally. Keep system security protections enabled.
 3. Quit other global Touch Bar managers before launching. Click the three-panel icon in the menu bar. Only the clock is enabled initially. Use **Restore system Touch Bar** to switch back at any time.
 
 ## Choose your modules
@@ -59,8 +59,8 @@ The commands below build `main`. To build v0.0.2, run `git checkout v0.0.2` befo
 Install Apple's Command Line Tools and use a recent macOS SDK (14 or later). No package manager is needed.
 
 ```sh
-git clone https://github.com/hanbaobao511/smarttouchbar.git
-cd smarttouchbar
+git clone https://github.com/hanbaobao511/SmartTouchBar.git
+cd SmartTouchBar
 Scripts/package.sh
 open build/SmartTouchBar.app
 ```
@@ -69,6 +69,6 @@ The package script tests state transitions, builds and ad hoc signs for the host
 
 ## Project
 
-[Architecture and tests](Docs/development.md) · [Release history](CHANGELOG.md) · [Report a bug](https://github.com/hanbaobao511/smarttouchbar/issues/new/choose) · [Security](SECURITY.md)
+[Architecture and tests](Docs/development.md) · [Release history](CHANGELOG.md) · [Report a bug](https://github.com/hanbaobao511/SmartTouchBar/issues/new/choose) · [Security](SECURITY.md)
 
 Created by John. [MIT license](LICENSE). Independent project, unaffiliated with Apple, OpenAI, Tencent or ByteDance.

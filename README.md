@@ -5,7 +5,7 @@
 
 <p align="center"><strong>看时间、跟歌词、读资讯，轻点 AI 提醒回到任务。</strong></p>
 <p align="center">
-  <a href="https://github.com/hanbaobao511/smarttouchbar/releases/latest">下载应用</a>　·　
+  <a href="https://github.com/hanbaobao511/SmartTouchBar/releases/latest">下载应用</a>　·　
   <a href="#功能截图">功能截图</a>　·　
   <a href="#安装与授权">安装与授权</a>　·　
   <a href="CONTRIBUTING.md">参与维护</a>　·　
@@ -16,7 +16,7 @@
 
 **v0.0.2** · 配备实体 Touch Bar 的 Apple 芯片 MacBook Pro · macOS 14 及以上 · 简体中文 / English · MIT
 
-[下载应用](https://github.com/hanbaobao511/smarttouchbar/releases/download/v0.0.2/SmartTouchBar-v0.0.2-arm64.zip) · [完整源码](https://github.com/hanbaobao511/smarttouchbar/releases/download/v0.0.2/SmartTouchBar-v0.0.2-source.zip) · [校验清单](https://github.com/hanbaobao511/smarttouchbar/releases/download/v0.0.2/SHA256SUMS.txt)
+[下载应用](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.0.2/SmartTouchBar-v0.0.2-arm64.zip) · [完整源码](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.0.2/SmartTouchBar-v0.0.2-source.zip) · [校验清单](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.0.2/SHA256SUMS.txt)
 
 ## 第一次使用
 
@@ -166,7 +166,7 @@
 
 ## 安装与授权
 
-1. 在配备 Touch Bar 的 Apple 芯片 MacBook Pro 上[下载 v0.0.2 应用](https://github.com/hanbaobao511/smarttouchbar/releases/download/v0.0.2/SmartTouchBar-v0.0.2-arm64.zip)，解压并移至「应用程序」。开发环境为 M1、macOS 26.6.2，最低部署版本为 macOS 14，旧系统尚未实测。
+1. 在配备 Touch Bar 的 Apple 芯片 MacBook Pro 上[下载 v0.0.2 应用](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.0.2/SmartTouchBar-v0.0.2-arm64.zip)，解压并移至「应用程序」。开发环境为 M1、macOS 26.6.2，最低部署版本为 macOS 14，旧系统尚未实测。
 2. 退出其他接管触控栏的工具，再打开 SmartTouchBar。升级时先退出旧版，再用新版替换「应用程序」中的同名应用。
 3. 从「关于 SmartTouchBar」查看权限状态并进入系统设置。临时签名变化后，若仍显示未授权，请在对应权限列表中移除旧记录，重新添加「应用程序」里的 SmartTouchBar 并开启，再退出并重新打开应用。
 
@@ -188,14 +188,14 @@
 需安装 Apple Command Line Tools，使用 macOS 14 或更新的 SDK。
 
 ```sh
-git clone https://github.com/hanbaobao511/smarttouchbar.git
-cd smarttouchbar
+git clone https://github.com/hanbaobao511/SmartTouchBar.git
+cd SmartTouchBar
 Scripts/package.sh
 open build/SmartTouchBar.app
 ```
 
 构建脚本会先运行测试，再按本机架构编译应用。压缩包与校验清单位于 `dist/`。将下载的两个 ZIP 与校验清单放在同一目录，运行 `shasum -a 256 -c SHA256SUMS.txt` 可验证文件。重新编译可能需要再次授权。
 
-[开发说明](Docs/development.md) · [更新日志](CHANGELOG.md) · [反馈问题](https://github.com/hanbaobao511/smarttouchbar/issues/new/choose) · [安全报告](SECURITY.md)
+[开发说明](Docs/development.md) · [更新日志](CHANGELOG.md) · [反馈问题](https://github.com/hanbaobao511/SmartTouchBar/issues/new/choose) · [安全报告](SECURITY.md)
 
 作者 John · [MIT 许可证](LICENSE)。本项目独立开发，与 Apple、OpenAI、腾讯、字节跳动无隶属关系。
