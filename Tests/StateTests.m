@@ -1,3 +1,4 @@
+#import "News/Feed.h"
 #import "AI/TaskMonitor.h"
 #import "Music/QQMusic.h"
 #import <assert.h>
@@ -30,6 +31,22 @@ static LyricFrame *synthetic(BOOL detail, int progress) {
 // Synthetic status fields only. This test never opens a live database or AX window.
 int main(void) {
     @autoreleasepool {
+        NSURL *base = newsURL(@"https://tech.ifeng.com/ai/",nil);
+        assert(base && !newsURL(@"file:///tmp/a",base) && !newsURL(@"javascript:void(0)",base));
+        assert(!newsURL(@"https://user:pass@example.org/",nil) && !newsURL(@"#top",base));
+        NSString *html = @"<html><body><h2><a href='/other'>其他栏目</a></h2>"
+            "<h2 class='news-stream-newsStream-news-item-title'><a href='//tech.ifeng.com/c/1'>"
+            "科技   新动态</a><a href='/c/1'>重复的链接</a>"
+            "<a href='javascript:void(0)'>无效的链接</a></h2></body></html>";
+        NSArray *feed = parseFeed([html dataUsingEncoding:NSUTF8StringEncoding],base);
+        assert(feed.count == 1 && [feed[0][@"title"] isEqual:@"科技 新动态"]);
+        assert([feed[0][@"url"] isEqual:@"https://tech.ifeng.com/c/1"]);
+        NSString *list = @"<ul><li><a href='story' title='完整资讯标题'>短</a></li></ul>";
+        feed = parseFeed([list dataUsingEncoding:NSUTF8StringEncoding],base);
+        assert([feed.firstObject[@"url"] isEqual:@"https://tech.ifeng.com/ai/story"]);
+        assert([feed.firstObject[@"title"] isEqual:@"完整资讯标题"]);
+        assert(!parseFeed([NSData data],base).count);
+        puts("News parsing, Unicode, URL resolution, filtering and deduplication passed.");
         TaskMonitor *monitor = [TaskMonitor new];
         for (int i = 0; i < 2; i++) {
             [monitor compare:@{@"old" : @[ @"completed", @1 ]} index:i];

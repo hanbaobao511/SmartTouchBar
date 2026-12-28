@@ -1,3 +1,4 @@
+#import "News/News.h"
 #import "TouchBar/Board.h"
 #import "Music/QQMusic.h"
 #import "AI/TaskMonitor.h"
@@ -6,6 +7,7 @@
     NSMenu *music;
     NSMutableArray *checks;
     Board *board;
+    News *news;
     BOOL presented, systemMode, exiting, scanning;
     TaskMonitor *watch;
     dispatch_queue_t queue;
@@ -200,6 +202,12 @@ static NSInteger lyricPoints(void) {
         key = value;
         [PREF setBool:!ON(key) forKey:key];
     }
+    if ([key isEqual:@"News"] && ON(@"News") && ![PREF stringForKey:@"NewsURL"]) {
+        [PREF setBool:NO forKey:@"News"];
+        [news edit:nil];
+    } else if ([key hasPrefix:@"News"] || [key isEqual:@"ClockSize"]) {
+        [news configure:systemMode || sleeping];
+    }
     if ([key isEqual:@"AI"] && ON(@"AI") && !AXIsProcessTrusted())
         AXIsProcessTrustedWithOptions(
             (__bridge CFDictionaryRef) @{(__bridge NSString *)kAXTrustedCheckOptionPrompt : @YES});
@@ -216,6 +224,7 @@ static NSInteger lyricPoints(void) {
 }
 - (void)restore:(id)sender {
     systemMode = !systemMode;
+    [news configure:systemMode || sleeping];
     [PREF setBool:systemMode forKey:@"Native"];
     restore.title = systemMode ? L(@"恢复 SmartTouchBar") : L(@"恢复系统触控栏");
     [self refresh:nil];
@@ -228,8 +237,8 @@ static NSInteger lyricPoints(void) {
                                    [NSBundle.mainBundle
                                        objectForInfoDictionaryKey:@"CFBundleShortVersionString"]];
     a.informativeText =
-        [NSString stringWithFormat:L(@"作者：John\n\n日期与时间 · 音乐歌词同步 · "
-                                     @"AI任务状态监控\n\n屏幕录制　%@\n辅助功能　%@\n\nAI "
+        [NSString stringWithFormat:L(@"作者：John\n\n日期与时间 · 歌词同步 · 实时资讯 · "
+                                     @"AI任务监控\n\n屏幕录制　%@\n辅助功能　%@\n\nAI "
                                      @"提醒依赖应用提供的任务状态与可访问的界面控件。"),
                                    CGPreflightScreenCaptureAccess() ? L(@"已授权") : L(@"未授权"),
                                    AXIsProcessTrusted() ? L(@"已授权") : L(@"未授权")];
@@ -286,7 +295,7 @@ static NSInteger lyricPoints(void) {
               key:@"ClockColor"
            labels:@[ L(@"白色"), L(@"浅灰"), L(@"天蓝"), L(@"薄荷绿"), L(@"暖黄") ]
            values:nil];
-    music = [self section:m title:L(@"音乐歌词同步") key:@"Music"];
+    music = [self section:m title:L(@"歌词同步") key:@"Music"];
     state = [self add:music title:L(@"○ 等待播放") action:NULL];
     song = [self add:music title:L(@"等待歌曲信息") action:NULL];
     [music addItem:NSMenuItem.separatorItem];
@@ -308,8 +317,27 @@ static NSInteger lyricPoints(void) {
     [self flag:music title:L(@"逐字高亮") key:@"Highlight"];
     [self flag:music title:L(@"歌词淡入淡出") key:@"Fade"];
     [self flag:music title:L(@"无歌词时显示歌曲信息") key:@"Info"];
-    NSMenu *ai = [self section:m title:L(@"AI任务状态监控") key:@"AI"];
-    [self flag:ai title:L(@"启用AI任务状态监控") key:@"AI"];
+    NSMenu *feed = [self section:m title:L(@"实时资讯") key:@"News"];
+    [self flag:feed title:L(@"启用实时资讯") key:@"News"];
+    [news setup:feed];
+    [feed addItem:NSMenuItem.separatorItem];
+    [self choices:feed title:L(@"刷新频率") key:@"NewsMinutes"
+        labels:@[L(@"5 分钟"),L(@"10 分钟"),L(@"15 分钟"),L(@"30 分钟"),L(@"60 分钟")]
+        values:@[@5,@10,@15,@30,@60]];
+    [self choices:feed title:L(@"最短停留时间") key:@"NewsSeconds"
+        labels:@[L(@"3 秒"),L(@"5 秒"),L(@"8 秒"),L(@"10 秒"),L(@"15 秒"),L(@"30 秒")]
+        values:@[@3,@5,@8,@10,@15,@30]];
+    [self choices:feed title:L(@"显示数量") key:@"NewsCount"
+        labels:@[@"5",@"10",@"20",@"30",@"50"] values:@[@5,@10,@20,@30,@50]];
+    [self choices:feed title:L(@"与歌词同屏时的宽度") key:@"NewsWidth"
+        labels:@[L(@"自动"),@"25%",@"30%",@"40%",@"50%"] values:@[@0,@25,@30,@40,@50]];
+    [self choices:feed title:L(@"字体大小") key:@"NewsSize"
+        labels:@[L(@"跟随时钟字号"),@14,@16,@18,@20,@22] values:@[@0,@14,@16,@18,@20,@22]];
+    [self choices:feed title:L(@"字体颜色") key:@"NewsColor"
+        labels:@[L(@"白色"),L(@"浅灰"),L(@"天蓝"),L(@"薄荷绿"),L(@"暖黄")] values:nil];
+    [self flag:feed title:L(@"隐藏已读资讯") key:@"NewsHide"];
+    NSMenu *ai = [self section:m title:L(@"AI任务监控") key:@"AI"];
+    [self flag:ai title:L(@"启用AI任务监控") key:@"AI"];
     [ai addItem:NSMenuItem.separatorItem];
     for (NSString *name in names())
         [self flag:ai title:L(name) key:name];
@@ -352,7 +380,8 @@ static NSInteger lyricPoints(void) {
         [modes addObject:@(mode)];
     }
     board.modes = modes;
-    if (systemMode || sleeping || exiting || (!shown && !text.length && !any)) {
+    board.lyricsVisible = shown;
+    if (systemMode || sleeping || exiting || (!shown && !text.length && !any && !board.ticker.story)) {
         if (presented)
             [NSTouchBar dismissSystemModalTouchBar:bar];
         presented = NO;
@@ -408,11 +437,13 @@ static NSInteger lyricPoints(void) {
 }
 - (void)rest:(NSNotification *)n {
     sleeping = YES;
+    [news configure:YES];
     active = NO;
     [self reset];
 }
 - (void)wake:(NSNotification *)n {
     sleeping = NO;
+    [news configure:systemMode];
     polls = 0;
     [self reset];
     [self refresh:nil];
@@ -470,10 +501,12 @@ static NSInteger lyricPoints(void) {
 }
 - (void)applicationWillTerminate:(NSNotification *)n {
     exiting = YES;
+    [news configure:YES];
     [self hide];
 }
 - (void)applicationDidFinishLaunching:(NSNotification *)n {
     [PREF registerDefaults:@{
+        @"NewsCount" : @20, @"NewsMinutes" : @10, @"NewsSeconds" : @8,
         @"Smart" : @YES,
         @"Login" : @NO,
         @"LyricHeight" : @22,
@@ -499,6 +532,7 @@ static NSInteger lyricPoints(void) {
     signals = @[ @0, @0, @0 ];
     watch = [TaskMonitor new];
     queue = dispatch_queue_create("SmartTouchBar.monitor", DISPATCH_QUEUE_SERIAL);
+    news = [News new];
     [self setupMenu];
     bar = [NSTouchBar new];
     NSCustomTouchBarItem *item = [[NSCustomTouchBarItem alloc]
@@ -511,6 +545,8 @@ static NSInteger lyricPoints(void) {
     line.imageScaling = NSImageScaleProportionallyDown;
     [line setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     board = [[Board alloc] initWithFrame:NSMakeRect(0, 0, 621, 30)];
+    board.ticker = news.ticker;
+    [board addSubview:board.ticker];
     board.lyric = line;
     [board addSubview:line];
     for (NSButton *btn in board.badges) {
@@ -521,6 +557,12 @@ static NSInteger lyricPoints(void) {
     item.view = board;
     bar.templateItems = [NSSet setWithObject:item];
     bar.defaultItemIdentifiers = @[ item.identifier ];
+    __weak Strip *owner = self;
+    news.changed = ^{
+        [owner checks];
+        [owner display];
+    };
+    [news configure:systemMode];
     NSNotificationCenter *nc = NSWorkspace.sharedWorkspace.notificationCenter;
     for (NSString *event in
          @[ NSWorkspaceWillSleepNotification, NSWorkspaceScreensDidSleepNotification ])

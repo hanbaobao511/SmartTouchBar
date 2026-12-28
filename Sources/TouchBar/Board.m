@@ -65,7 +65,7 @@
     if (!self.lyric || self.bounds.size.width < 40)
         return;
     CGFloat w = self.bounds.size.width - 8, h = self.bounds.size.height;
-    BOOL lyrics = self.lyric.image != nil;
+    BOOL lyrics = self.lyricsVisible;
     NSMutableArray *order = [NSMutableArray array];
     for (int severity = 2; severity >= 1; severity--)
         for (int i = 0; i < 3; i++)
@@ -75,8 +75,9 @@
         _clockText.stringValue.length ? ceil(_clockText.attributedStringValue.size.width) + 10 : 0;
     cw = MIN(cw, w * 0.65);
     // Neither edge depends on the width of the current lyric.
-    NSString *layout = [NSString stringWithFormat:@"%.0f-%.0f-%.0f-%@-%ld-%d", w, h, cw, _modes,
-                                                  (long)NUM(@"Style"), lyrics];
+    BOOL news = _ticker.story && !order.count;
+    NSString *layout = [NSString stringWithFormat:@"%.0f-%.0f-%.0f-%@-%ld-%d-%d-%ld", w, h, cw, _modes,
+                                                  (long)NUM(@"Style"), lyrics, news, (long)NUM(@"NewsWidth")];
     if ([layout isEqual:_lastLayout])
         return;
     if (_lastLayout && ON(@"Fade") && self.window &&
@@ -140,11 +141,24 @@
             sep.frame = NSMakeRect(right + gap / 2, round((h - 15) / 2), 1, 15);
         }
     }
-    if (cw && lyrics) {
+    if (cw && (lyrics || news)) {
         NSView *sep = _separators[sepIndex++];
         sep.hidden = NO;
         sep.frame = NSMakeRect(left + gap / 2, round((h - 15) / 2), 1, 15);
         left += gap;
+    }
+    _ticker.hidden = !news;
+    if (news) {
+        CGFloat space = MAX(0, right - left - (lyrics ? gap : 0));
+        CGFloat width = lyrics ? floor(MIN(space * 0.6, w * (NUM(@"NewsWidth") ?: 33) / 100.)) : space;
+        right -= width;
+        _ticker.frame = NSMakeRect(right, 0, width, h);
+        if (lyrics) {
+            right -= gap;
+            NSView *sep = _separators[sepIndex++];
+            sep.hidden = NO;
+            sep.frame = NSMakeRect(right + gap / 2, round((h - 15) / 2), 1, 15);
+        }
     }
     // Center and scale the full line proportionally, up to the selected font size.
     _lyric.hidden = !lyrics;

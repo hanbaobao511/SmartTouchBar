@@ -10,6 +10,10 @@ A menu bar app for MacBook Pro with Touch Bar. Keep a clock on the left, follow 
 
 > **v0.0.1 is an experimental release.** The app uses private macOS Touch Bar APIs. A macOS or third-party app update can break an integration. The screenshot shows the native view with sample data.
 
+## Live News (v0.0.2 development build)
+
+Choose Live News → Add Source, preview a public HTTPS list such as [Ifeng AI](https://tech.ifeng.com/ai/), then save and enable. One static UTF-8 HTML source is supported. Dynamic pages may fail. The default rotation shows 20 headlines for at least eight seconds each and refreshes every ten minutes. Tap a headline to open it in your browser. AI alerts temporarily take priority. Remove the source to clear cached headlines and read history.
+
 ## Get started
 
 1. Use a MacBook Pro with a physical Touch Bar. The download targets **Apple silicon**, macOS 14 or later. Development hardware was an M1 MacBook Pro running macOS 26.6.2. Older macOS versions have not been tested.
