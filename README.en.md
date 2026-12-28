@@ -12,7 +12,7 @@ A menu bar app for MacBook Pro with Touch Bar. Keep a clock on the left, follow 
 
 ## Live News (v0.0.2 development build)
 
-Choose Live News → Add Source, preview a public HTTPS list such as [Ifeng AI](https://tech.ifeng.com/ai/), then save and enable. One static UTF-8 HTML source is supported. Dynamic pages may fail. The default rotation shows 20 headlines for at least eight seconds each and refreshes every ten minutes. Tap a headline to open it in your browser. AI alerts temporarily take priority. Remove the source to clear cached headlines and read history.
+Choose Live News → Add Source, preview a public HTTPS list such as [Ifeng AI](https://tech.ifeng.com/ai/), then save and enable. One static UTF-8 HTML source is supported. Dynamic pages may fail. The default rotation shows 20 headlines for at least eight seconds each and refreshes every ten minutes. Tap a headline to open it in your browser. Auto width gives news the space left by the clock, lyrics and alerts. Alerts collapse to icons before headlines are hidden. Remove the source to clear cached headlines and read history.
 
 ## Get started
 

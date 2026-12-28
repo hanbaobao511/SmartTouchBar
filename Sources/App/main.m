@@ -1,3 +1,4 @@
+#import "TouchBar/LyricButton.h"
 #import "News/News.h"
 #import "TouchBar/Board.h"
 #import "Music/QQMusic.h"
@@ -23,7 +24,7 @@
     NSStatusItem *status;
     NSMenuItem *state, *toggle;
     NSTouchBar *bar;
-    NSButton *line;
+    LyricButton *line;
     BOOL busy, shown, paused, detailPage;
     SCWindow *source;
     LyricFrame *lastSample;
@@ -33,12 +34,12 @@
 @end
 static NSInteger lyricPoints(void) {
     NSInteger size = NUM(@"LyricHeight") ?: NUM(@"ClockSize");
-    return size >= 16 && size <= 28 ? size : 18;
+    return size >= 14 && size <= 28 ? size : 18;
 }
 @implementation Strip
 - (void)hide {
     shown = NO;
-    line.image = nil;
+    [line displayPicture:nil sentence:0];
     [self display];
 }
 - (void)show {
@@ -288,7 +289,7 @@ static NSInteger lyricPoints(void) {
               key:@"Twelve"
            labels:@[ L(@"24 小时制"), L(@"12 小时制") ]
            values:nil];
-    NSArray *points = @[ @16, @18, @20, @22, @24 ];
+    NSArray *points = @[ @14, @16, @18, @20, @22, @24 ];
     [self choices:clock title:L(@"字体大小") key:@"ClockSize" labels:points values:points];
     [self choices:clock
             title:L(@"字体颜色")
@@ -303,7 +304,7 @@ static NSInteger lyricPoints(void) {
                  title:paused ? L(@"恢复歌词同步") : L(@"暂停歌词同步")
                 action:@selector(pause:)];
     [music addItem:NSMenuItem.separatorItem];
-    points = @[ @18, @20, @22, @24, @26, @28 ];
+    points = @[ @14, @16, @18, @20, @22, @24, @26, @28 ];
     [self choices:music title:L(@"歌词大小") key:@"LyricHeight"
            labels:[@[L(@"跟随时钟字号")] arrayByAddingObjectsFromArray:points]
            values:[@[@0] arrayByAddingObjectsFromArray:points]];
@@ -462,7 +463,7 @@ static NSInteger lyricPoints(void) {
         [line.layer addAnimation:a forKey:@"sentence"];
     }
     signature = key;
-    line.image = pic;
+    [line displayPicture:pic sentence:key];
     [self show];
     state.title = key == 1 ? L(@"○ 暂无歌词 · 显示歌曲信息")
                          : (detailPage ? L(@"● 歌词同步中 · 播放详情页") : L(@"● 歌词同步中 · 播放栏"));
@@ -537,12 +538,14 @@ static NSInteger lyricPoints(void) {
     bar = [NSTouchBar new];
     NSCustomTouchBarItem *item = [[NSCustomTouchBarItem alloc]
         initWithIdentifier:@"io.github.hanbaobao511.SmartTouchBar.line"];
-    line = [NSButton buttonWithTitle:@"" target:self action:@selector(pause:)];
+    line = [[LyricButton alloc] initWithFrame:NSZeroRect];
+    line.title = @"";
+    line.target = self;
+    line.action = @selector(pause:);
     line.bordered = NO;
     line.wantsLayer = YES;
     line.alignment = NSTextAlignmentCenter;
     line.imagePosition = NSImageOnly;
-    line.imageScaling = NSImageScaleProportionallyDown;
     [line setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     board = [[Board alloc] initWithFrame:NSMakeRect(0, 0, 621, 30)];
     board.ticker = news.ticker;

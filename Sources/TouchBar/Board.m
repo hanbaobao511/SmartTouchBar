@@ -3,8 +3,13 @@
 - (void)drawRect:(NSRect)dirty {
     NSAttributedString *t = self.attributedStringValue;
     NSSize s = t.size;
-    [t drawAtPoint:NSMakePoint(round((self.bounds.size.width - s.width) / 2),
-                               round((self.bounds.size.height - s.height) / 2))];
+    CGFloat scale = MIN(1, self.bounds.size.width / MAX(1, s.width));
+    [NSGraphicsContext saveGraphicsState];
+    NSAffineTransform *transform = [NSAffineTransform transform];
+    [transform scaleBy:scale];
+    [transform concat];
+    [t drawAtPoint:NSMakePoint(0, round((self.bounds.size.height / scale - s.height) / 2))];
+    [NSGraphicsContext restoreGraphicsState];
 }
 @end
 @implementation Board
@@ -40,17 +45,15 @@
             }
             [self addSubview:b];
             [btns addObject:b];
+        }
+        // Clock, lyrics, ticker and three alerts need up to five dividers.
+        for (int i = 0; i < 5; i++) {
             NSView *sep = [NSView new];
             sep.wantsLayer = YES;
             sep.layer.backgroundColor = rgb(0x41434a).CGColor;
             [self addSubview:sep];
             [seps addObject:sep];
         }
-        NSView *extra = [NSView new];
-        extra.wantsLayer = YES;
-        extra.layer.backgroundColor = rgb(0x41434a).CGColor;
-        [self addSubview:extra];
-        [seps addObject:extra];
         _badges = btns;
         _separators = seps;
         _modes = @[ @0, @0, @0 ];
@@ -64,7 +67,7 @@
 - (void)arrange {
     if (!self.lyric || self.bounds.size.width < 40)
         return;
-    CGFloat w = self.bounds.size.width - 8, h = self.bounds.size.height;
+    CGFloat w = self.bounds.size.width - 2, h = self.bounds.size.height;
     BOOL lyrics = self.lyricsVisible;
     NSMutableArray *order = [NSMutableArray array];
     for (int severity = 2; severity >= 1; severity--)
@@ -72,10 +75,16 @@
             if ([_modes[i] intValue] == severity)
                 [order addObject:@(i)];
     CGFloat cw =
-        _clockText.stringValue.length ? ceil(_clockText.attributedStringValue.size.width) + 10 : 0;
-    cw = MIN(cw, w * 0.65);
+        _clockText.stringValue.length ? ceil(_clockText.attributedStringValue.size.width) + 2 : 0;
+    // Keep room for three compact alerts and at least one readable content slot.
+    CGFloat gap = 10;
+    CGFloat compactAlerts = order.count * (28 + gap);
+    CGFloat minimum = (lyrics || _ticker.story) ? 110 : 0;
+    if (lyrics && _ticker.story && w >= 600)
+        minimum = 220;
+    cw = MIN(cw, MAX(0, w - compactAlerts - minimum));
     // Neither edge depends on the width of the current lyric.
-    BOOL news = _ticker.story && !order.count;
+    BOOL news = _ticker.story != nil;
     NSString *layout = [NSString stringWithFormat:@"%.0f-%.0f-%.0f-%@-%ld-%d-%d-%ld", w, h, cw, _modes,
                                                   (long)NUM(@"Style"), lyrics, news, (long)NUM(@"NewsWidth")];
     if ([layout isEqual:_lastLayout])
@@ -89,9 +98,10 @@
     }
     _lastLayout = layout;
     NSInteger style = NUM(@"Style");
-    CGFloat gap = 18, aw = 0;
-    NSInteger count = order.count + (cw > 0) + 1;
+    CGFloat aw = 0;
+    NSInteger count = (NSInteger)order.count + (cw > 0) + lyrics + news;
     CGFloat spacing = gap * MAX(0, count - 1);
+    CGFloat reserved = (news ? 205 : 0) + (lyrics ? (news ? 135 : 200) : 0);
     for (;;) {
         aw = 0;
         for (NSNumber *num in order) {
@@ -113,11 +123,15 @@
             b.layer.borderColor = rgb(wait ? 0xffc15a : 0x51e5ae).CGColor;
             aw += ceil(b.attributedTitle.size.width) + 28;
         }
-        if (cw + aw + 200 + spacing <= w || style == 2 || !order.count)
+        if (cw + aw + reserved + spacing <= w || style == 2 || !order.count)
             break;
         style++;
     }
-    CGFloat left = 4, right = self.bounds.size.width - 4;
+    // Collapse news only when even icon-only alerts leave too little space.
+    CGFloat available = w - cw - aw - spacing;
+    if (lyrics && news && available < 200)
+        news = NO;
+    CGFloat left = 0, right = w;
     for (NSView *v in _separators)
         v.hidden = YES;
     for (NSButton *b in _badges)
@@ -134,7 +148,7 @@
         right -= width;
         b.frame = NSMakeRect(right, round((h - 23) / 2), width, 23);
         b.hidden = NO;
-        if (![num isEqual:order.firstObject] || lyrics) {
+        if (![num isEqual:order.firstObject] || lyrics || news) {
             right -= gap;
             NSView *sep = _separators[sepIndex++];
             sep.hidden = NO;
@@ -150,7 +164,14 @@
     _ticker.hidden = !news;
     if (news) {
         CGFloat space = MAX(0, right - left - (lyrics ? gap : 0));
-        CGFloat width = lyrics ? floor(MIN(space * 0.6, w * (NUM(@"NewsWidth") ?: 33) / 100.)) : space;
+        CGFloat width = space;
+        if (lyrics) {
+            NSInteger percent = NUM(@"NewsWidth");
+            // A stable lyric slot avoids restarting the ticker on every new line.
+            CGFloat lyricSlot = MIN(164, round(space * 0.40));
+            width = percent ? round(w * percent / 100.) : space - lyricSlot;
+            width = MAX(100, MIN(width, space - 90));
+        }
         right -= width;
         _ticker.frame = NSMakeRect(right, 0, width, h);
         if (lyrics) {
@@ -160,7 +181,6 @@
             sep.frame = NSMakeRect(right + gap / 2, round((h - 15) / 2), 1, 15);
         }
     }
-    // Center and scale the full line proportionally, up to the selected font size.
     _lyric.hidden = !lyrics;
     _lyric.frame = NSMakeRect(left, 0, MAX(0, right - left), h);
 }
