@@ -89,8 +89,32 @@ static void checkCloudLyrics(void) {
 }
 
 // Synthetic status fields only. This test never opens a live database or AX window.
+static void testNewsPresets(void) {
+    NSArray *presets = newsPresets();
+    assert(presets.count == 6);
+    for (NSArray *preset in presets) assert(newsURL(preset[1], nil));
+    NSArray *pages = @[
+        @"<h2><a href='/c/1'>凤凰资讯标题</a></h2>",
+        @"<h2><a href='/c/2'>人工智能标题</a></h2>",
+        @"<div class='top_news_ul'><a href='/article/3'>网易新闻标题</a></div>",
+        @"<div class='hotnews'><a href='http://baijiahao.baidu.com/s?id=1'>百度新闻标题</a></div>",
+        (@"<!--s-data:{\"data\":{\"cards\":[{\"content\":[{\"word\":\"热搜\","
+         "\"url\":\"https://www.baidu.com/s?wd=test\"}]}]}}-->"),
+        (@"<script type='application/ld+json'>{\"mainEntity\":{\"itemListElement\":["
+         "{\"name\":\"腾讯新闻标题\",\"url\":\"https://news.qq.com/rain/a/test\"},"
+         "{\"name\":\"重复链接\",\"url\":\"https://news.qq.com/rain/a/test\"},"
+         "{\"name\":\"错误链接\",\"url\":\"javascript:void(0)\"}]}}</script>")
+    ];
+    for (NSUInteger i = 0; i < pages.count; i++) {
+        NSURL *base = newsURL(presets[i][1], nil);
+        NSArray *rows = parseFeed([pages[i] dataUsingEncoding:NSUTF8StringEncoding], base);
+        assert(rows.count == 1 && [rows[0][@"url"] hasPrefix:@"https://"]);
+    }
+}
+
 int main(void) {
     @autoreleasepool {
+        testNewsPresets();
         checkCloudLyrics();
         assert(choosePlayer(PlayerAutomatic, PlayerQQ, 0, 1) == PlayerCloud);
         assert(choosePlayer(PlayerAutomatic, PlayerCloud, 1, 1) == PlayerCloud);

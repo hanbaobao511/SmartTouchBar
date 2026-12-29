@@ -2,17 +2,17 @@
 
 [简体中文](README.md) · [Download](https://github.com/hanbaobao511/SmartTouchBar/releases/latest) · [Build](#build-from-source) · [Privacy](PRIVACY.md) · [Contribute](CONTRIBUTING.md)
 
-A menu bar app for MacBook Pro with Touch Bar. Keep a clock on the left, follow QQ Music lyrics, tap headlines to open articles and jump back to AI tasks.
+A menu bar app for MacBook Pro with Touch Bar. Keep a clock on the left, follow QQ Music or NetEase Cloud Music lyrics, tap headlines to open articles and jump back to AI tasks.
 
 ![Native Touch Bar view with sample data](Docs/images/v002/view15.png)
 
 [All 15 layouts](README.md#功能截图) · [Menu screenshots](README.md#菜单与设置)
 
-> **[SmartTouchBar v0.0.2](https://github.com/hanbaobao511/SmartTouchBar/releases/tag/v0.0.2)** · Apple silicon · macOS 14+ · MIT. The app uses private macOS Touch Bar APIs. A macOS or third-party app update can break an integration. The screenshot shows the native view with sample data.
+> **[SmartTouchBar v0.03](https://github.com/hanbaobao511/SmartTouchBar/releases/tag/v0.03)** · Apple silicon and Intel · macOS 14+ · MIT. The app uses private macOS Touch Bar APIs. A macOS or third-party app update can break an integration. The screenshot shows the native view with sample data.
 
-## v0.03 development preview
+## New in v0.03
 
-This branch builds a universal app for arm64 and x86_64 on macOS 14+ with a physical Touch Bar. Intel startup has been tested using Rosetta only. The v0.0.2 release above remains Apple silicon only.
+Build 7 adds six preset news sources, automatic player selection and experimental NetEase lyrics. The universal app is built for arm64 and x86_64 on macOS 14+ with a physical Touch Bar. Intel startup has been tested using Rosetta only.
 
 ### Lyrics setup
 
@@ -23,7 +23,7 @@ Grant SmartTouchBar Screen Recording and Accessibility access. Play a song, then
 
 Choose **Music Lyrics → Music Player** to select a player manually. **Automatic** follows the playing app and keeps the current source if both are playing. Tap the lyric to pause sync without stopping playback.
 
-## New in v0.0.2
+## Adaptive layout
 
 The clock, lyrics and news support sizes down to 14 points. Short lyrics stay centered. Long lines scroll left at the selected size while karaoke highlighting continues.
 
@@ -35,7 +35,7 @@ With smart sync on, pausing music gives the headline more room.
 
 ### Live News
 
-Choose Live News → Add Source, preview a public HTTPS list such as [Ifeng AI](https://tech.ifeng.com/ai/), then save and enable. One static UTF-8 HTML source is supported. Dynamic pages may fail. The default rotation shows 20 headlines for at least eight seconds each and refreshes every ten minutes. Tap a headline to open it in your browser. Long headlines scroll left before the next item slides up. Open **All Headlines** to revisit a story. Read headlines dim and can be hidden. Auto width gives news the space left by the clock, lyrics and alerts. Alerts collapse to icons before headlines are hidden. Remove the source to clear cached headlines and read history.
+Choose Live News → Add Source or Edit Source. In v0.03, select Ifeng News, AI News, NetEase News, Baidu News, Baidu Trending or Tencent News, or enter a custom HTTPS URL. Preview the headlines before saving. One source is active at a time. Baidu Trending links open search results. Dynamic pages may fail. The default rotation shows 20 headlines for at least eight seconds each and refreshes every ten minutes. Tap a headline to open it in your browser. Long headlines scroll left before the next item slides up. Open **All Headlines** to revisit a story. Read headlines dim and can be hidden. Auto width gives news the space left by the clock, lyrics and alerts. Alerts collapse to icons before headlines are hidden. Remove the source to clear cached headlines and read history.
 
 | Setting | Default | Choices |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ Previewing or refreshing a source contacts the selected site directly. Failed re
 
 ## Get started
 
-1. Use a MacBook Pro with a physical Touch Bar. The download targets **Apple silicon**, macOS 14 or later. Development hardware was an M1 MacBook Pro running macOS 26.6.2. Older macOS versions have not been tested.
+1. Use a MacBook Pro with a physical Touch Bar. The download targets **Apple silicon and Intel**, macOS 14 or later. Development hardware was an M1 MacBook Pro running macOS 26.6.2. Older macOS versions have not been tested.
 2. Download the ZIP from [Releases](https://github.com/hanbaobao511/SmartTouchBar/releases), extract it and move SmartTouchBar to Applications. The ZIP is ad hoc signed and **not notarized**. If macOS blocks it, review the source and build locally. Keep system security protections enabled.
 3. Quit other global Touch Bar managers before launching. Click the three-panel icon in the menu bar. Only the clock is enabled initially. Use **Restore system Touch Bar** to switch back at any time.
 
@@ -67,14 +67,14 @@ Task alerts are experimental. Codex and WorkBuddy use local status records. Doub
 
 ## Build from source
 
-The commands below build the v0.03 preview. To build v0.0.2, run `git checkout v0.0.2` before packaging.
+The commands below build the v0.03 release from its tag.
 
 Install Apple's Command Line Tools and use a recent macOS SDK (14 or later). No package manager is needed.
 
 ```sh
 git clone https://github.com/hanbaobao511/SmartTouchBar.git
 cd SmartTouchBar
-git switch develop/v0.03
+git checkout v0.03
 Scripts/package.sh
 open build/SmartTouchBar.app
 ```

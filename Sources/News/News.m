@@ -1,6 +1,52 @@
 #import "News.h"
 #import "Feed.h"
 
+@interface NewsSourcePicker : NSView <NSTextFieldDelegate>
+@property(strong) NSPopUpButton *sourceMenu;
+@property(strong) NSTextField *address;
+@end
+
+@implementation NewsSourcePicker
+- (instancetype)initWithURLString:(NSString *)saved {
+    if ((self = [super initWithFrame:NSMakeRect(0,0,380,64)])) {
+        _sourceMenu = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(-2,34,384,28) pullsDown:NO];
+        for (NSArray *preset in newsPresets()) {
+            [_sourceMenu addItemWithTitle:preset[0]];
+            _sourceMenu.lastItem.representedObject = preset[1];
+        }
+        [_sourceMenu addItemWithTitle:L(@"自定义网址…")];
+        _sourceMenu.target = self;
+        _sourceMenu.action = @selector(selectSource:);
+        [self addSubview:_sourceMenu];
+        _address = [[NSTextField alloc] initWithFrame:NSMakeRect(0,0,380,24)];
+        _address.placeholderString = @"https://…";
+        _address.stringValue = saved ?: newsPresets().firstObject[1];
+        _address.delegate = self;
+        [self addSubview:_address];
+        [self matchAddress];
+    }
+    return self;
+}
+- (void)matchAddress {
+    NSString *text = _address.stringValue;
+    for (NSMenuItem *item in _sourceMenu.itemArray) {
+        NSString *url = item.representedObject;
+        if (!url || [url isEqual:text] || [[url stringByAppendingString:@"/"] isEqual:text]) {
+            [_sourceMenu selectItem:item];
+            return;
+        }
+    }
+}
+- (void)controlTextDidChange:(NSNotification *)notification {
+    [self matchAddress];
+}
+- (void)selectSource:(id)sender {
+    NSString *url = _sourceMenu.selectedItem.representedObject;
+    if (url) _address.stringValue = url;
+    else [_address selectText:nil];
+}
+@end
+
 @implementation News {
     NSMenuItem *status, *source, *articles;
     NSURLSession *session;
@@ -85,7 +131,10 @@
     _ticker.story = !stopped && ON(@"News") && rows.count ? rows[index] : nil;
     [_ticker restart];
     NSURL *url = newsURL([PREF stringForKey:@"NewsURL"], nil);
-    source.title = url ? [NSString stringWithFormat:L(@"编辑资讯源 · %@…"),url.host] : L(@"添加资讯源…");
+    NSString *label = url.host;
+    for (NSArray *preset in newsPresets())
+        if ([preset[1] isEqual:url.absoluteString]) label = preset[0];
+    source.title = url ? [NSString stringWithFormat:L(@"编辑资讯源 · %@…"),label] : L(@"添加资讯源…");
     NSDate *date = [PREF objectForKey:@"NewsDate"];
     status.title = date ? [NSString stringWithFormat:L(@"%@ 条可轮播 · 更新于 %@"),@(rows.count),
         [NSDateFormatter localizedStringFromDate:date dateStyle:NSDateFormatterShortStyle timeStyle:NSDateFormatterShortStyle]]
@@ -110,18 +159,22 @@
 - (void)edit:(id)sender {
     NSAlert *alert = [NSAlert new];
     alert.messageText = L(@"设置资讯源");
-    alert.informativeText = L(@"输入公开的 HTTPS 资讯列表网址，预览后保存并启用。");
-    NSTextField *field = [[NSTextField alloc] initWithFrame:NSMakeRect(0,0,380,24)];
-    field.stringValue = [PREF stringForKey:@"NewsURL"] ?: @"https://tech.ifeng.com/ai/";
-    alert.accessoryView = field;
-    alert.window.initialFirstResponder = field;
+    alert.informativeText = L(@"从下拉菜单选择资讯源，或直接输入 HTTPS 网址。");
+    NewsSourcePicker *picker = [[NewsSourcePicker alloc] initWithURLString:[PREF stringForKey:@"NewsURL"]];
+    alert.accessoryView = picker;
+    alert.window.initialFirstResponder = picker.sourceMenu;
     [alert addButtonWithTitle:L(@"测试并预览")];
     [alert addButtonWithTitle:L(@"取消")];
     [NSApp activateIgnoringOtherApps:YES];
-    if ([alert runModal] != NSAlertFirstButtonReturn) return;
-    NSURL *url = newsURL(field.stringValue,nil);
-    if (url) [self request:url preview:YES];
-    else status.title = L(@"请输入有效的 HTTPS 网址");
+    while ([alert runModal] == NSAlertFirstButtonReturn) {
+        NSURL *url = newsURL(picker.address.stringValue,nil);
+        if (url) {
+            [self request:url preview:YES];
+            return;
+        }
+        alert.informativeText = L(@"请输入有效的 HTTPS 网址");
+        alert.window.initialFirstResponder = picker.address;
+    }
 }
 - (void)fetch:(id)sender {
     NSURL *url = newsURL([PREF stringForKey:@"NewsURL"],nil);
@@ -133,7 +186,7 @@
     [task cancel];
     status.title = L(@"正在获取资讯…");
     __block __weak NSURLSessionDownloadTask *current;
-    task = [session downloadTaskWithURL:url completionHandler:^(NSURL *file, NSURLResponse *response, NSError *error) {
+    task = [session downloadTaskWithRequest:newsRequest(url) completionHandler:^(NSURL *file, NSURLResponse *response, NSError *error) {
         NSInteger code = [(NSHTTPURLResponse *)response statusCode];
         NSArray *items = nil;
         if (!error && file && code == 200 && newsURL(response.URL.absoluteString,nil)) {

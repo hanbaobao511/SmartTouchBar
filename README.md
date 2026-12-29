@@ -14,15 +14,15 @@
 
 ![四个模块同屏，左侧日期与时间，中间歌词和资讯，右侧 Codex 待确认](Docs/images/v002/view15.png)
 
-**v0.0.2** · 配备实体 Touch Bar 的 Apple 芯片 MacBook Pro · macOS 14 及以上 · 简体中文 / English · MIT
+**v0.03 · Build 7** · 配备实体 Touch Bar 的 MacBook Pro（Apple 芯片或 Intel） · macOS 14 及以上 · 简体中文 / English · MIT
 
-[下载应用](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.0.2/SmartTouchBar-v0.0.2-arm64.zip) · [完整源码](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.0.2/SmartTouchBar-v0.0.2-source.zip) · [校验清单](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.0.2/SHA256SUMS.txt)
+[下载应用](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.03/SmartTouchBar-v0.03-universal.zip) · [完整源码](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.03/SmartTouchBar-v0.03-source.zip) · [校验清单](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.03/SHA256SUMS.txt)
 
-## v0.03 开发预览
+## v0.03 新功能
 
-本分支的通用构建包 `SmartTouchBar-v0.03-universal.zip` 同时包含 Apple 芯片和 Intel 代码，最低要求为 macOS 14 和实体 Touch Bar。上方下载链接仍指向 v0.0.2 正式版，仅适用于 Apple 芯片。Intel 代码已在 Rosetta 下启动，尚未在 Intel 真机上验证。
-
-新增[网易云音乐歌词同步](#歌词同步)，支持自动选择播放器和双语歌词原文识别。
+- **[实时资讯](#实时资讯)**　六个预设来源可下拉选择，也可输入自定义 HTTPS 地址。升级会保留已有资讯源。
+- **[歌词同步](#歌词同步)**　可自动切换 QQ 音乐和网易云音乐。网易云音乐详情页按行同步，双语歌词默认显示原文。
+- **通用安装包**　同一个 ZIP 包含 Apple 芯片和 Intel 两种架构。Intel 代码已通过 Rosetta 启动和测试，尚未在 Intel 真机上验证。
 
 ## 第一次使用
 
@@ -139,9 +139,9 @@
 
 ### 实时资讯
 
-1. 选择「实时资讯 → 添加资讯源…」，输入公开的 HTTPS 资讯列表地址。可直接试用预填的 [凤凰网人工智能](https://tech.ifeng.com/ai/)。
+1. 选择「实时资讯 → 添加资讯源…」或「编辑资讯源」。在 v0.03 的下拉菜单中选择凤凰网资讯、人工智能资讯、网易新闻、百度新闻、百度热搜或腾讯新闻，网址会自动填入。也可选择「自定义网址…」或直接输入其他公开的 HTTPS 列表网址。
 2. 点击「测试并预览」，核对前五条标题，再选择「保存并启用」。一次支持一个来源，之后可在同一菜单编辑网址。
-3. 标题自动向上轮播。长标题先向左滚动，显示完整后再换条。轻点标题打开原文，错过的标题可在「查看全部资讯」中找到。
+3. 标题自动向上轮播。长标题先向左滚动，显示完整后再换条。轻点标题打开原文，百度热搜打开对应搜索结果。错过的标题可在「查看全部资讯」中找到。
 
 | 设置 | 默认值 | 可选范围 |
 | --- | --- | --- |
@@ -176,7 +176,7 @@
 
 ## 安装与授权
 
-1. 在配备 Touch Bar 的 Apple 芯片 MacBook Pro 上[下载 v0.0.2 应用](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.0.2/SmartTouchBar-v0.0.2-arm64.zip)，解压并移至「应用程序」。开发环境为 M1、macOS 26.6.2，最低部署版本为 macOS 14，旧系统尚未实测。
+1. 在配备 Touch Bar 的 MacBook Pro 上[下载 v0.03 通用应用](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.03/SmartTouchBar-v0.03-universal.zip)，解压并移至「应用程序」。开发环境为 M1、macOS 26.6.2，最低部署版本为 macOS 14，旧系统尚未实测。
 2. 退出其他接管触控栏的工具，再打开 SmartTouchBar。升级时先退出旧版，再用新版替换「应用程序」中的同名应用。
 3. 从「关于 SmartTouchBar」查看权限状态并进入系统设置。临时签名变化后，若仍显示未授权，请在对应权限列表中移除旧记录，重新添加「应用程序」里的 SmartTouchBar 并开启，再退出并重新打开应用。
 
@@ -193,14 +193,14 @@
 
 ## 从源码构建
 
-以下命令构建 v0.03 开发版。要复现 v0.0.2，请在打包前运行 `git checkout v0.0.2`。
+以下命令从 v0.03 正式版标签构建通用应用。
 
 需安装 Apple Command Line Tools，使用 macOS 14 或更新的 SDK。
 
 ```sh
 git clone https://github.com/hanbaobao511/SmartTouchBar.git
 cd SmartTouchBar
-git switch develop/v0.03
+git checkout v0.03
 Scripts/package.sh
 open build/SmartTouchBar.app
 ```
