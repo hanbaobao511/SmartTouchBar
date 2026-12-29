@@ -16,13 +16,13 @@
 
 **v0.03 · Build 7** · 配备实体 Touch Bar 的 MacBook Pro（Apple 芯片或 Intel） · macOS 14 及以上 · 简体中文 / English · MIT
 
-[下载应用](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.03/SmartTouchBar-v0.03-universal.zip) · [完整源码](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.03/SmartTouchBar-v0.03-source.zip) · [校验清单](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.03/SHA256SUMS.txt)
+[下载 DMG](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.03/SmartTouchBar-v0.03-universal.dmg) · [DMG 校验文件](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.03/SmartTouchBar-v0.03-universal.dmg.sha256) · [下载 ZIP](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.03/SmartTouchBar-v0.03-universal.zip) · [完整源码](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.03/SmartTouchBar-v0.03-source.zip) · [ZIP 校验清单](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.03/SHA256SUMS.txt)
 
 ## v0.03 新功能
 
 - **[实时资讯](#实时资讯)**　六个预设来源可下拉选择，也可输入自定义 HTTPS 地址。升级会保留已有资讯源。
 - **[歌词同步](#歌词同步)**　可自动切换 QQ 音乐和网易云音乐。网易云音乐详情页按行同步，双语歌词默认显示原文。
-- **通用安装包**　同一个 ZIP 包含 Apple 芯片和 Intel 两种架构。Intel 代码已通过 Rosetta 启动和测试，尚未在 Intel 真机上验证。
+- **通用安装包**　DMG 和 ZIP 均包含 Apple 芯片和 Intel 两种架构。Intel 代码已通过 Rosetta 启动和测试，尚未在 Intel 真机上验证。
 
 ## 第一次使用
 
@@ -176,8 +176,12 @@
 
 ## 安装与授权
 
-1. 在配备 Touch Bar 的 MacBook Pro 上[下载 v0.03 通用应用](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.03/SmartTouchBar-v0.03-universal.zip)，解压并移至「应用程序」。开发环境为 M1、macOS 26.6.2，最低部署版本为 macOS 14，旧系统尚未实测。
-2. 退出其他接管触控栏的工具，再打开 SmartTouchBar。升级时先退出旧版，再用新版替换「应用程序」中的同名应用。
+适用于配备实体 Touch Bar、运行 macOS 14 或更新版本的 MacBook Pro。DMG 和 ZIP 包含同一款应用，任选一种即可。
+
+<p align="center"><img src="Docs/images/install-dmg.png" width="560" alt="在 Finder 中把 SmartTouchBar 拖到右侧 Applications 文件夹"></p>
+
+1. [下载 DMG](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.03/SmartTouchBar-v0.03-universal.dmg)，双击挂载。升级前请先退出旧版。
+2. 将 SmartTouchBar 拖到右侧的 Applications 文件夹，复制完成后推出镜像，从「应用程序」启动。使用 ZIP 时，解压后将应用移到同一位置。
 3. 从「关于 SmartTouchBar」查看权限状态并进入系统设置。临时签名变化后，若仍显示未授权，请在对应权限列表中移除旧记录，重新添加「应用程序」里的 SmartTouchBar 并开启，再退出并重新打开应用。
 
 | 想使用的功能 | 需要做什么 |
@@ -190,6 +194,8 @@
 设置保存在本机。主菜单可开启「开机自动启动」，也可通过「恢复系统触控栏」和「恢复 SmartTouchBar」来回切换。应用不上传歌词截图或任务记录。[查看隐私说明](PRIVACY.md)
 
 **兼容性与签名**　全局触控栏依赖 macOS 非公开接口，系统升级可能影响显示。预编译包采用临时签名，未经 Apple 公证。如果系统阻止打开，建议保持系统安全保护开启，审阅源码后在本机编译。
+
+**校验 DMG**　将镜像和 [DMG 校验文件](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.03/SmartTouchBar-v0.03-universal.dmg.sha256) 放在同一目录，在该目录运行 `shasum -a 256 -c SmartTouchBar-v0.03-universal.dmg.sha256`。
 
 ## 从源码构建
 
@@ -206,6 +212,8 @@ open build/SmartTouchBar.app
 ```
 
 构建脚本会先运行测试，再编译包含 arm64 和 x86_64 的通用应用。压缩包与校验清单位于 `dist/`。将下载的两个 ZIP 与校验清单放在同一目录，运行 `shasum -a 256 -c SHA256SUMS.txt` 可验证文件。重新编译可能需要再次授权。
+
+可选的 DMG 打包脚本位于 `main` 分支，发布标签 v0.03 之后添加。使用该分支运行 `Scripts/package.sh` 后，在 Python 虚拟环境中安装 `dmgbuild==2.0.0` 并运行 `Scripts/dmg.sh`，输出位于 `dist/`。
 
 [开发说明](Docs/development.md) · [更新日志](CHANGELOG.md) · [反馈问题](https://github.com/hanbaobao511/SmartTouchBar/issues/new/choose) · [安全报告](SECURITY.md)
 

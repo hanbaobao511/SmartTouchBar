@@ -49,8 +49,12 @@ Previewing or refreshing a source contacts the selected site directly. Failed re
 ## Get started
 
 1. Use a MacBook Pro with a physical Touch Bar. The download targets **Apple silicon and Intel**, macOS 14 or later. Development hardware was an M1 MacBook Pro running macOS 26.6.2. Older macOS versions have not been tested.
-2. Download the ZIP from [Releases](https://github.com/hanbaobao511/SmartTouchBar/releases), extract it and move SmartTouchBar to Applications. The ZIP is ad hoc signed and **not notarized**. If macOS blocks it, review the source and build locally. Keep system security protections enabled.
+2. [Download the DMG](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.03/SmartTouchBar-v0.03-universal.dmg), quit the previous version and open the disk image. Drag SmartTouchBar to Applications, eject the image and launch from Applications. The ZIP contains the same app. Both use an ad hoc signature and are **not notarized**. If blocked, review the source and build locally. Keep system security protections enabled.
 3. Quit other global Touch Bar managers before launching. Click the three-panel icon in the menu bar. Only the clock is enabled initially. Use **Restore system Touch Bar** to switch back at any time.
+
+![Drag SmartTouchBar into Applications](Docs/images/install-dmg.png)
+
+To verify the DMG, save its [checksum file](https://github.com/hanbaobao511/SmartTouchBar/releases/download/v0.03/SmartTouchBar-v0.03-universal.dmg.sha256) alongside it and run `shasum -a 256 -c SmartTouchBar-v0.03-universal.dmg.sha256` in that folder.
 
 ## Choose your modules
 
@@ -80,6 +84,8 @@ open build/SmartTouchBar.app
 ```
 
 The package script tests state transitions, builds and ad hoc signs for both architectures, then writes a ZIP and SHA-256 manifest under `dist/`. To verify a download, put both release ZIPs and the manifest in the same folder, then run `shasum -a 256 -c SHA256SUMS.txt` there. A rebuild may require fresh permission grants.
+
+The optional DMG scripts were added to `main` after the v0.03 tag. On that branch, run `Scripts/package.sh`, install `dmgbuild==2.0.0` in a Python virtual environment and run `Scripts/dmg.sh`.
 
 ## Project
 
