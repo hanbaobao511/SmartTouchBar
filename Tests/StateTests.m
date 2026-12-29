@@ -1,3 +1,4 @@
+#import "Music/Player.h"
 #import "News/Feed.h"
 #import "AI/TaskMonitor.h"
 #import "Music/QQMusic.h"
@@ -28,9 +29,75 @@ static LyricFrame *synthetic(BOOL detail, int progress) {
     return f;
 }
 
+static void checkCloudLyrics(void) {
+    CGRect region = cloudDetailRegion(CGSizeMake(1057,752));
+    assert(CGRectContainsPoint(region, CGPointMake(600,370)));
+    assert(CGRectIsEmpty(cloudDetailRegion(CGSizeMake(400,200))));
+    assert(!cloudLyricWindow(CGSizeMake(685,30),1000,@""));
+    assert(cloudLyricWindow(CGSizeMake(650,90),3,@"桌面歌词"));
+    assert(!cloudLyricWindow(CGSizeMake(1080,680),0,@"网易云音乐"));
+    assert(!cloudLyricWindow(CGSizeMake(650,90),3,@"通知"));
+    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+    CGContextRef c = CGBitmapContextCreate(NULL,800,200,8,3200,space,
+        kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
+    CGColorSpaceRelease(space);
+    CGContextSetRGBFillColor(c,1,1,1,1);
+    for (int i=0;i<6;i++)
+        CGContextFillRect(c,CGRectMake(140+40*i,35,18,32));
+    CGImageRef image = CGBitmapContextCreateImage(c);
+    LyricFrame *frame = cloudLyricLine(image);
+    assert(frame && frame.bounds.size.height==32 && frame.bounds.size.width==218);
+    CGImageRelease(image);
+    CGContextFillRect(c,CGRectMake(0,0,800,200));
+    image = CGBitmapContextCreateImage(c);
+    assert(!cloudLyricLine(image));
+    CGImageRelease(image);
+    CGContextRelease(c);
+    space = CGColorSpaceCreateDeviceRGB();
+    c = CGBitmapContextCreate(NULL,800,306,8,3200,space,
+        kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
+    CGColorSpaceRelease(space);
+    CGContextSetRGBFillColor(c,.17,.17,.17,1);
+    CGContextFillRect(c,CGRectMake(0,0,800,306));
+    for (int i=0;i<10;i++) {
+        CGContextSetRGBFillColor(c,.48,.48,.48,1);
+        CGContextFillRect(c,CGRectMake(24+i*40,42,20,30));
+        CGContextSetRGBFillColor(c,1,1,1,1);
+        CGContextFillRect(c,CGRectMake(24+i*40,132,20,42));
+    }
+    image = CGBitmapContextCreateImage(c);
+    frame = cloudDetailLine(image);
+    assert(frame && frame.bounds.size.height == 42 && frame.bounds.size.width == 380);
+    CGImageRelease(image);
+    // Two highlighted lines: keep the original above its translation.
+    CGContextSetRGBFillColor(c,.17,.17,.17,1);
+    CGContextFillRect(c,CGRectMake(0,70,800,200));
+    CGContextSetRGBFillColor(c,1,1,1,1);
+    for (int i=0;i<8;i++) {
+        CGContextFillRect(c,CGRectMake(24+i*40,163,20,40));
+        CGContextFillRect(c,CGRectMake(24+i*32,103,16,40));
+    }
+    image = CGBitmapContextCreateImage(c);
+    frame = cloudDetailLine(image);
+    assert(frame && frame.bounds.size.height==40 && frame.bounds.size.width==300);
+    CGImageRelease(image);
+    CGContextFillRect(c,CGRectMake(0,0,800,306));
+    image = CGBitmapContextCreateImage(c);
+    assert(!cloudDetailLine(image));
+    CGImageRelease(image);
+    CGContextRelease(c);
+}
+
 // Synthetic status fields only. This test never opens a live database or AX window.
 int main(void) {
     @autoreleasepool {
+        checkCloudLyrics();
+        assert(choosePlayer(PlayerAutomatic, PlayerQQ, 0, 1) == PlayerCloud);
+        assert(choosePlayer(PlayerAutomatic, PlayerCloud, 1, 1) == PlayerCloud);
+        assert(choosePlayer(PlayerAutomatic, PlayerCloud, 1, -1) == PlayerQQ);
+        assert(choosePlayer(PlayerAutomatic, PlayerQQ, -1, 0) == PlayerCloud);
+        assert(choosePlayer(PlayerQQ, PlayerCloud, -1, 1) == PlayerQQ);
+        assert(choosePlayer(PlayerCloud, PlayerQQ, 1, -1) == PlayerCloud);
         NSURL *base = newsURL(@"https://tech.ifeng.com/ai/",nil);
         assert(base && !newsURL(@"file:///tmp/a",base) && !newsURL(@"javascript:void(0)",base));
         assert(!newsURL(@"https://user:pass@example.org/",nil) && !newsURL(@"#top",base));

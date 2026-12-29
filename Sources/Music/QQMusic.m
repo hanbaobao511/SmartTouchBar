@@ -100,7 +100,7 @@ BOOL playerUnavailable(NSRunningApplication *app) {
 
 // Use the background at both edges of each column so light and dark album
 // gradients are removed without converting the currently sung text to white.
-LyricFrame *extractLine(CGImageRef image, BOOL detail) {
+LyricFrame *extractBand(CGImageRef image, BOOL detail, int maxHeight) {
     if (!image)
         return nil;
     int w = (int)CGImageGetWidth(image), h = (int)CGImageGetHeight(image);
@@ -165,7 +165,7 @@ LyricFrame *extractLine(CGImageRef image, BOOL detail) {
     memset(pixels,0,4*w*padding);
     memset(pixels+4*w*(h-padding),0,4*w*padding);
     LyricFrame *f=nil;
-    if (ink>28 && right-left>5 && bottom-top>6 && bottom-top<(detail ? 78 : 43)
+    if (ink>28 && right-left>5 && bottom-top>6 && bottom-top<maxHeight
         && ink < w*h*0.45) {
         CGImageRef result=CGBitmapContextCreateImage(ctx);
         f=[LyricFrame new];
@@ -184,4 +184,8 @@ BOOL advancingLine(LyricFrame *a, LyricFrame *b) {
     if (!a || !b || b.sung < 25)
         return NO;
     return abs(b.edge - a.edge) >= 3 && abs(b.sung - a.sung) >= 18;
+}
+
+LyricFrame *extractLine(CGImageRef image, BOOL detail) {
+    return extractBand(image, detail, detail ? 78 : 43);
 }

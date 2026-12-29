@@ -1,3 +1,4 @@
+#import "Music/Player.h"
 #import "TouchBar/LyricButton.h"
 #import "News/News.h"
 #import "TouchBar/Board.h"
@@ -21,6 +22,8 @@
     CFTimeInterval lastFade;
     CFTimeInterval missingSince;
     NSString *track;
+    MusicPlayer selected;
+    NSRunningApplication *player;
     NSStatusItem *status;
     NSMenuItem *state, *toggle;
     NSTouchBar *bar;
@@ -71,39 +74,59 @@ static NSInteger lyricPoints(void) {
         [self display];
         return;
     }
-    NSRunningApplication *qq =
+    MusicPlayer preference = NUM(@"MusicPlayer");
+    NSRunningApplication *qq = preference == PlayerCloud ? nil :
         [NSRunningApplication runningApplicationsWithBundleIdentifier:QQ].firstObject;
+    NSRunningApplication *cloud = preference == PlayerQQ ? nil : cloudMusicApp();
     BOOL trusted = AXIsProcessTrusted();
+    id qqAX = nil;
     NSInteger mode = -1;
-    NSString *title = nil;
     if (qq && trusted) {
-        id app = CFBridgingRelease(AXUIElementCreateApplication(qq.processIdentifier));
-        AXUIElementSetMessagingTimeout((__bridge AXUIElementRef)app, 0.2);
-        mode = playerState(app);
-        if (!track.length || polls % 3 == 0)
-            title = playerTitle(app);
+        qqAX = CFBridgingRelease(AXUIElementCreateApplication(qq.processIdentifier));
+        AXUIElementSetMessagingTimeout((__bridge AXUIElementRef)qqAX, 0.2);
+        mode = playerState(qqAX);
     }
-    if (!qq) {
+    int qqState = !qq ? -1 : (mode >= 0 ? (int)mode : audioRunning(qq.processIdentifier));
+    NSInteger cloudMode = cloud && trusted ? cloudPlaybackState(cloud.processIdentifier) : -1;
+    int cloudState = !cloud ? -1 : (cloudMode >= 0 ? (int)cloudMode : audioRunning(cloud.processIdentifier));
+    MusicPlayer next = choosePlayer(preference, selected, qqState, cloudState);
+    NSRunningApplication *app = next == PlayerCloud ? cloud : qq;
+    if (selected != next || player.processIdentifier != app.processIdentifier) {
+        selected = next;
+        player = app;
         track = nil;
-    } else if (!title.length && (!track.length || polls % 3 == 0))
-        title = recentTrack();
+        signature = 0;
+        detailPage = NO;
+        [self reset];
+    }
+    NSString *title = nil;
+    if (player && (!track.length || polls % 3 == 0)) {
+        if (selected == PlayerQQ) {
+            title = qqAX ? playerTitle(qqAX) : nil;
+            if (!title.length) title = recentTrack();
+        } else if (trusted) {
+            title = cloudTrack(player.processIdentifier);
+        }
+    }
     if (title.length && ![track isEqual:title]) {
         track = title;
         signature = 0;
         [self reset];
     }
-    song.title = track.length ? track : (qq ? L(@"等待歌曲信息") : L(@"QQ 音乐未运行"));
-    BOOL playing = qq && (mode >= 0 ? mode == 1 : audioRunning(qq.processIdentifier));
-    BOOL run = !systemMode && qq && !paused && (!smart || playing);
+    NSString *name = selected == PlayerCloud ? L(@"网易云音乐") : L(@"QQ 音乐");
+    song.title = player ? [NSString stringWithFormat:@"%@ · %@", name, track ?: L(@"等待歌曲信息")]
+                        : L(@"播放器未运行");
+    BOOL playing = (selected == PlayerCloud ? cloudState : qqState) == 1;
+    BOOL run = player && (!smart || playing);
     if (active != run) {
         active = run;
         [self reset];
     }
     if (!run) {
         state.title =
-            paused ? L(@"○ 歌词同步已暂停") : (!qq ? L(@"○ 等待 QQ 音乐") : L(@"○ 等待播放"));
+            paused ? L(@"○ 歌词同步已暂停") : (!player ? L(@"○ 等待播放器") : L(@"○ 等待播放"));
     } else if (!shown && !missingSince)
-        state.title = L(@"○ 等待歌词");
+        state.title = (selected == PlayerCloud ? L(@"○ 请打开网易云音乐播放详情页") : L(@"○ 等待歌词"));
     polls++;
     [self display];
 }
@@ -304,6 +327,8 @@ static NSInteger lyricPoints(void) {
                  title:paused ? L(@"恢复歌词同步") : L(@"暂停歌词同步")
                 action:@selector(pause:)];
     [music addItem:NSMenuItem.separatorItem];
+    [self choices:music title:L(@"音乐播放器") key:@"MusicPlayer"
+           labels:@[L(@"自动"), L(@"QQ 音乐"), L(@"网易云音乐")] values:nil];
     points = @[ @14, @16, @18, @20, @22, @24, @26, @28 ];
     [self choices:music title:L(@"歌词大小") key:@"LyricHeight"
            labels:[@[L(@"跟随时钟字号")] arrayByAddingObjectsFromArray:points]
@@ -311,7 +336,7 @@ static NSInteger lyricPoints(void) {
     [self choices:music
             title:L(@"歌词颜色")
               key:@"Tint"
-           labels:@[ L(@"跟随 QQ 音乐"), L(@"白色"), L(@"薄荷绿"), L(@"天蓝"), L(@"暖黄") ]
+           labels:@[ L(@"跟随播放器"), L(@"白色"), L(@"薄荷绿"), L(@"天蓝"), L(@"暖黄") ]
            values:@[ @0, @4, @1, @2, @3 ]];
     [music addItem:NSMenuItem.separatorItem];
     [self flag:music title:L(@"智能同步") key:@"Smart"];
@@ -465,6 +490,10 @@ static NSInteger lyricPoints(void) {
     signature = key;
     [line displayPicture:pic sentence:key];
     [self show];
+    if (selected == PlayerCloud && key != 1) {
+        state.title = detailPage ? L(@"● 网易云音乐 · 播放详情页") : L(@"● 网易云音乐 · 桌面歌词");
+        return;
+    }
     state.title = key == 1 ? L(@"○ 暂无歌词 · 显示歌曲信息")
                          : (detailPage ? L(@"● 歌词同步中 · 播放详情页") : L(@"● 歌词同步中 · 播放栏"));
 }
@@ -475,12 +504,12 @@ static NSInteger lyricPoints(void) {
         missingSince = now;
     if (!showTrackAfterGap(missingSince, now)) {
         if (!shown)
-            state.title = L(@"○ 等待歌词");
+            state.title = (selected == PlayerCloud ? L(@"○ 请打开网易云音乐播放详情页") : L(@"○ 等待歌词"));
         return;
     }
     if (!ON(@"Info") || !track.length) {
         [self hide];
-        state.title = L(@"○ 等待歌词");
+        state.title = (selected == PlayerCloud ? L(@"○ 请打开网易云音乐播放详情页") : L(@"○ 等待歌词"));
         return;
     }
     if (shown && signature == 1)
@@ -619,8 +648,9 @@ static NSInteger lyricPoints(void) {
             state.title = L(@"○ 需要录屏权限 · 见关于 SmartTouchBar");
             return;
         }
-        NSRunningApplication *qq = [NSRunningApplication runningApplicationsWithBundleIdentifier:QQ].firstObject;
-        if (playerUnavailable(qq)) {
+        BOOL isCloud = selected == PlayerCloud;
+        pid_t pid = player.processIdentifier;
+        if (!player || player.terminated || (!isCloud && playerUnavailable(player))) {
             source = nil;
             [self missingAt:now];
             return;
@@ -628,20 +658,27 @@ static NSInteger lyricPoints(void) {
         busy = YES;
         [SCShareableContent getShareableContentExcludingDesktopWindows:NO onScreenWindowsOnly:NO
             completionHandler:^(SCShareableContent *content, NSError *error) {
-                SCWindow *primary = nil;
+                SCWindow *primary = nil, *floating = nil;
                 for (SCWindow *w in content.windows) {
-                    if (w.owningApplication.processID != qq.processIdentifier ||
-                        w.windowLayer != 0 || CGRectIsEmpty(lyricRegion(w.frame.size, NO)))
+                    if (w.owningApplication.processID != pid) continue;
+                    if (isCloud && w.isOnScreen && cloudLyricWindow(w.frame.size, w.windowLayer, w.title)) {
+                        floating = w;
                         continue;
+                    }
+                    if (w.windowLayer != 0) continue;
+                    if (isCloud) {
+                        if (!w.isOnScreen || CGRectIsEmpty(cloudDetailRegion(w.frame.size))) continue;
+                    } else if (CGRectIsEmpty(lyricRegion(w.frame.size, NO))) continue;
                     if (!primary || w.frame.size.width*w.frame.size.height >
                             primary.frame.size.width*primary.frame.size.height)
                         primary = w;
                 }
                 // QQ Music's detail view has a second co-located player window.
-                BOOL detail = NO;
+                if (floating) primary = floating;
+                BOOL detail = isCloud && !floating;
                 for (SCWindow *w in content.windows) {
-                    if (primary && w.windowID != primary.windowID && w.windowLayer == 0 &&
-                        w.owningApplication.processID == qq.processIdentifier &&
+                    if (!isCloud && primary && w.windowID != primary.windowID && w.windowLayer == 0 &&
+                        w.owningApplication.processID == pid &&
                         CGRectEqualToRect(w.frame, primary.frame)) {
                         detail = YES;
                         break;
@@ -671,24 +708,29 @@ static NSInteger lyricPoints(void) {
         return;
     }
     busy = YES;
+    BOOL isCloud = selected == PlayerCloud;
     BOOL detail = detailPage;
     CGSize size = source.frame.size;
-    CGRect region = lyricRegion(size, detail);
+    CGRect region = isCloud ? (detail ? cloudDetailRegion(size) : (CGRect){CGPointZero,size})
+                            : lyricRegion(size, detail);
     SCContentFilter *filter = [[SCContentFilter alloc] initWithDesktopIndependentWindow:source];
     SCStreamConfiguration *cfg = [SCStreamConfiguration new];
     cfg.showsCursor = NO;
     cfg.ignoreShadowsSingleWindow = YES;
+    if (isCloud) cfg.backgroundColor = NSColor.clearColor.CGColor;
     // The detail window's sourceRect is displaced on some displays. Crop its
     // native frame in memory; only retain the active lyric strip.
-    if (!detail)
-        cfg.sourceRect = region;
-    cfg.width = 2*(detail ? size.width : region.size.width);
-    cfg.height = 2*(detail ? size.height : region.size.height);
+    BOOL fullFrame = detail && !isCloud;
+    if (!fullFrame && (!isCloud || detail)) cfg.sourceRect = region;
+    cfg.width = 2*(fullFrame ? size.width : region.size.width);
+    cfg.height = 2*(fullFrame ? size.height : region.size.height);
     [SCScreenshotManager captureImageWithFilter:filter configuration:cfg
         completionHandler:^(CGImageRef image, NSError *error) {
             LyricFrame *frame = nil;
             if (image && !error) {
-                if (detail) {
+                if (isCloud) {
+                    frame = detail ? cloudDetailLine(image) : cloudLyricLine(image);
+                } else if (detail) {
                     CGRect crop = CGRectApplyAffineTransform(region,CGAffineTransformMakeScale(2,2));
                     CGImageRef row = CGImageCreateWithImageInRect(image,crop);
                     if (row) {
@@ -714,6 +756,10 @@ static NSInteger lyricPoints(void) {
 - (void)consume:(LyricFrame *)frame at:(double)now {
     if (!frame) {
         [self missingAt:now];
+        return;
+    }
+    if (selected == PlayerCloud) {
+        [self render:frame];
         return;
     }
     // A static track label, blank interval or cached off-Space frame should

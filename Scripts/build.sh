@@ -14,9 +14,10 @@ for lang in en zh-Hans; do
 done
 cp Resources/Info.plist "$contents/Info.plist"
 plutil -replace CFBundleShortVersionString -string "$sourceVersion" "$contents/Info.plist"
-clang -mmacosx-version-min=14.0 -fobjc-arc -fblocks -O2 -ISources \
+clang -arch arm64 -arch x86_64 -mmacosx-version-min=14.0 -fobjc-arc -fblocks -O2 -ISources \
     -framework Cocoa -framework ScreenCaptureKit -framework QuartzCore \
     -framework CoreAudio -lsqlite3 Sources/Shared.m Sources/*/*.m -o "$contents/MacOS/SmartTouchBar"
+lipo "$contents/MacOS/SmartTouchBar" -verify_arch arm64 x86_64
 codesign --force --sign - "$app"
-codesign --verify --deep --strict "$app"
+codesign --verify --all-architectures --deep --strict "$app"
 echo "Built $app (v$sourceVersion)"

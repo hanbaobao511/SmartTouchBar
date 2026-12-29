@@ -16,3 +16,4 @@ BOOL playerUnavailable(NSRunningApplication *app);
 @end
 LyricFrame *extractLine(CGImageRef image, BOOL detail);
 BOOL advancingLine(LyricFrame *a, LyricFrame *b);
+LyricFrame *extractBand(CGImageRef image, BOOL detail, int maxHeight);

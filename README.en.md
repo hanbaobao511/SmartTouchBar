@@ -10,6 +10,19 @@ A menu bar app for MacBook Pro with Touch Bar. Keep a clock on the left, follow 
 
 > **[SmartTouchBar v0.0.2](https://github.com/hanbaobao511/SmartTouchBar/releases/tag/v0.0.2)** · Apple silicon · macOS 14+ · MIT. The app uses private macOS Touch Bar APIs. A macOS or third-party app update can break an integration. The screenshot shows the native view with sample data.
 
+## v0.03 development preview
+
+This branch builds a universal app for arm64 and x86_64 on macOS 14+ with a physical Touch Bar. Intel startup has been tested using Rosetta only. The v0.0.2 release above remains Apple silicon only.
+
+### Lyrics setup
+
+Grant SmartTouchBar Screen Recording and Accessibility access. Play a song, then choose **Music Lyrics → Enable lyrics**. Neither player needs desktop lyrics.
+
+- **QQ Music** — Keep the main window open. The playback strip and song details support karaoke highlighting, even behind other windows.
+- **NetEase Cloud Music** — Click the album cover at the bottom left and keep the scrolling lyrics visible. Sync follows the active line and shows the upper original line for bilingual tracks. Tested with 3.1.8. Fully covered, minimized or off-Space windows may stop updating.
+
+Choose **Music Lyrics → Music Player** to select a player manually. **Automatic** follows the playing app and keeps the current source if both are playing. Tap the lyric to pause sync without stopping playback.
+
 ## New in v0.0.2
 
 The clock, lyrics and news support sizes down to 14 points. Short lyrics stay centered. Long lines scroll left at the selected size while karaoke highlighting continues.
@@ -44,7 +57,7 @@ Previewing or refreshing a source contacts the selected site directly. Failed re
 | Module | What it does | Setup |
 | --- | --- | --- |
 | Date & Time | Pin a clock to the left. Choose date, weekday, seconds, size and color. | No special permissions. |
-| Music Lyrics | Choose **Enable lyrics**. SmartTouchBar reads karaoke pixels from the QQ Music playback strip or the current line in song details. | Allow Screen Recording. Keep the player window open. Other apps can cover it. Minimized, hidden or off-Space windows may stop updating. No menu or desktop lyrics required. Choose **Match clock size** to align the lyrics with the clock. |
+| Music Lyrics | Short lines stay centered and long lines scroll left. | [Set up QQ Music or NetEase Cloud Music](#lyrics-setup). |
 | Live News | Headlines rotate upward. Tap to open the current article. | Preview a public HTTPS list and enable it. No screen access needed. |
 | AI Task Monitor | Amber means approval may be needed. Green indicates completion. Tap an alert to switch to the app. | Enable monitoring and select Codex, WorkBuddy or Doubao. Accessibility lets the app inspect controls and dialogs. |
 
@@ -54,18 +67,19 @@ Task alerts are experimental. Codex and WorkBuddy use local status records. Doub
 
 ## Build from source
 
-The commands below build `main`. To build v0.0.2, run `git checkout v0.0.2` before packaging.
+The commands below build the v0.03 preview. To build v0.0.2, run `git checkout v0.0.2` before packaging.
 
 Install Apple's Command Line Tools and use a recent macOS SDK (14 or later). No package manager is needed.
 
 ```sh
 git clone https://github.com/hanbaobao511/SmartTouchBar.git
 cd SmartTouchBar
+git switch develop/v0.03
 Scripts/package.sh
 open build/SmartTouchBar.app
 ```
 
-The package script tests state transitions, builds and ad hoc signs for the host architecture, then writes a ZIP and SHA-256 manifest under `dist/`. To verify a download, put both release ZIPs and the manifest in the same folder, then run `shasum -a 256 -c SHA256SUMS.txt` there. A rebuild may require fresh permission grants.
+The package script tests state transitions, builds and ad hoc signs for both architectures, then writes a ZIP and SHA-256 manifest under `dist/`. To verify a download, put both release ZIPs and the manifest in the same folder, then run `shasum -a 256 -c SHA256SUMS.txt` there. A rebuild may require fresh permission grants.
 
 ## Project
 
